@@ -1,0 +1,3 @@
+{ "id": "pipeline", "note": "added by a later version",
+  "children": [ { "step": { "$type": "distinct" }, "id": "s0", "children": [], "$type": "step" } ],
+  "$type": "pipeline" }

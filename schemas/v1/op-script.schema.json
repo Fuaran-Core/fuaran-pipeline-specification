@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The op and the op script of PIPELINE_WIRE.md section 11.3, format version 1. Structural, and subordinate to the text: where the two disagree the text is right and this file is a defect. The document is a script, an array of ops; `#/$defs/op` is one op. A node an op carries is tree.schema.json's `node`.",
+  "title": "Compute pipeline tree op script, format version 1",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/op"
+  },
+  "$defs": {
+    "id": {
+      "type": "string"
+    },
+    "node": {
+      "$ref": "tree.schema.json#/$defs/node"
+    },
+    "op": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "node",
+            "parent"
+          ],
+          "properties": {
+            "$type": {
+              "const": "insertChild"
+            },
+            "node": {
+              "$ref": "#/$defs/node"
+            },
+            "parent": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "target"
+          ],
+          "properties": {
+            "$type": {
+              "const": "removeNode"
+            },
+            "target": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "newParent",
+            "target"
+          ],
+          "properties": {
+            "$type": {
+              "const": "moveNode"
+            },
+            "newParent": {
+              "$ref": "#/$defs/id"
+            },
+            "target": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "order",
+            "parent"
+          ],
+          "properties": {
+            "$type": {
+              "const": "reorderChildren"
+            },
+            "order": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "parent": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "ops"
+          ],
+          "properties": {
+            "$type": {
+              "const": "batch"
+            },
+            "ops": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/op"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "node"
+          ],
+          "properties": {
+            "$type": {
+              "const": "updateNode"
+            },
+            "node": {
+              "$ref": "#/$defs/node"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

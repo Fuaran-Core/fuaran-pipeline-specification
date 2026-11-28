@@ -2,10 +2,13 @@
   "specification": "compute-pipeline-wire",
   "formatVersion": 1,
   "hashAlgorithm": "compute-pipeline-sha256-v1",
-  "families": [ "pipeline", "step", "expr", "cell", "slot", "token", "source" ],
-  "reservedFamilies": [ "tree" ],
+  "families": [ "pipeline", "step", "expr", "cell", "slot", "token", "source", "tree" ],
+  "reservedFamilies": [],
   "schemas": {
-    "pipeline": "../schemas/v1/pipeline.schema.json"
+    "pipeline": "../schemas/v1/pipeline.schema.json",
+    "tree": "../schemas/v1/tree.schema.json",
+    "op": "../schemas/v1/op-script.schema.json#/$defs/op",
+    "script": "../schemas/v1/op-script.schema.json"
   },
   "generator": "dotnet run --project tests/Fuaran.Core.Compute.Tests -- --emit-pipeline-corpus <specification root>",
   "vectors": [
@@ -2363,6 +2366,656 @@
       "digest": "sha256:8c99abf6d83f0b7d7da2cddf587bb54351b059406c7687950d77fc74c31321a4",
       "case": "DataSource.Ref",
       "description": "The wire-surface harness's document for DataSource.Ref: the shortest pipeline reaching that case, every optional member present."
+    },
+    {
+      "id": "tree/a-rewrite-and-the-removal-of-another-step-are-independent-right",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "script",
+      "file": "tree/a-rewrite-and-the-removal-of-another-step-are-independent-right.json",
+      "sha256": "57ca2c3fdac5f037e3dab9da63bf49fa016d2a5129a1fff4b5adb8f38a74a8b5",
+      "description": "An op script (the `right` the edit case `a-rewrite-and-the-removal-of-another-step-are-independent` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/accept-op-member-order",
+      "family": "tree",
+      "kind": "accept",
+      "document": "op",
+      "file": "tree/accept-op-member-order.json",
+      "sha256": "48f14fd06ebef0735aa9bb64c732e1ed5070a9c4c58ba9b170c3ba9315c87acc",
+      "canonical": "{\"$type\":\"moveNode\",\"newParent\":\"pipeline\",\"target\":\"s0\"}",
+      "description": "An op with its members out of order. A reader matches members by name; `canonical` is the op it reads."
+    },
+    {
+      "id": "tree/accept-tree-member-order",
+      "family": "tree",
+      "kind": "accept",
+      "document": "tree",
+      "file": "tree/accept-tree-member-order.json",
+      "sha256": "4a2ad77da4a86cdedc7aeb0f7a1e833cd28e81cbd23459fabaa190223d842569",
+      "canonical": "{\"$type\":\"pipeline\",\"children\":[{\"$type\":\"step\",\"children\":[],\"id\":\"s0\",\"step\":{\"$type\":\"distinct\"}}],\"id\":\"pipeline\"}",
+      "digest": "sha256:81e03ab4f831424d719bd05e5a3e4c454ab7440d478721703699df7ca9e62b3e",
+      "pipelineHash": "sha256:a82d75f66b759246871af23ec87fbb425d2c136f262ecc7e601d7b61c0424436",
+      "description": "A tree with its members out of order, insignificant whitespace and a member this version does not define. A reader reads it as the canonical tree the manifest records, whose content address and pipeline hash are those it records."
+    },
+    {
+      "id": "tree/an-insert-and-a-removal-interfere-left",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "script",
+      "file": "tree/an-insert-and-a-removal-interfere-left.json",
+      "sha256": "2b241cc2ee3c945d0ff1b3a2164eb1b2e98b6ed60e8c5237fec6bac22d620ce8",
+      "description": "An op script (the `left` the edit case `an-insert-and-a-removal-interfere` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/batch-refused-whole-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/batch-refused-whole-op.json",
+      "sha256": "1ae59bba8b65b8eeb3ae728cf9cac839cf6d847bb7f5c67d0a421b04132fb83a",
+      "description": "An op (the `op` the edit case `batch-refused-whole` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/batch-remove-then-rewrite-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/batch-remove-then-rewrite-op.json",
+      "sha256": "d3ca1a4bf65789c96ff80558cc91f9fd46eb2663bbc5a3b8acd898e06c330192",
+      "description": "An op (the `op` the edit case `batch-remove-then-rewrite` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/batch-remove-then-rewrite-result-tree",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/batch-remove-then-rewrite-result-tree.json",
+      "sha256": "398aed711daa1428468ee677b1aa6c47e7621cca9ef9e0aa4b690a274d0fc737",
+      "digest": "sha256:398aed711daa1428468ee677b1aa6c47e7621cca9ef9e0aa4b690a274d0fc737",
+      "pipelineHash": "sha256:dd9576dc9d06858e26961f84f8b3b26b8fb98a434ecad35daa00a3691fbe9886",
+      "description": "A pipeline tree (the `tree` the edit case `batch-remove-then-rewrite` answers). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
+    },
+    {
+      "id": "tree/derive-after-an-insert-result-script",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "script",
+      "file": "tree/derive-after-an-insert-result-script.json",
+      "sha256": "7ec7249449005eab2d9fa39d3bd3a7f9caeea5e3f4d5a213dd8a02137d60004c",
+      "description": "An op script (the `script` the edit case `derive-after-an-insert` answers). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/derive-identity-result-script",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "script",
+      "file": "tree/derive-identity-result-script.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "description": "An op script (the `script` the edit case `derive-identity` answers). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/derive-reordered-after",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/derive-reordered-after.json",
+      "sha256": "98b5130dc5e2c12374c61df40b0c85a45dc8333e68c9278dd95fdb69d6306dc1",
+      "digest": "sha256:98b5130dc5e2c12374c61df40b0c85a45dc8333e68c9278dd95fdb69d6306dc1",
+      "pipelineHash": "sha256:3f3f13a4cb1657f47b603606e4f885384f742318e78db89bbeb2bb1bcf4854ae",
+      "description": "A pipeline tree (the `after` the edit case `derive-reordered` takes). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
+    },
+    {
+      "id": "tree/derive-reordered-result-script",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "script",
+      "file": "tree/derive-reordered-result-script.json",
+      "sha256": "4f6fd212a0abcb27774649b6e0ae2bc5e5be29d2c881f2a74635a9e9e166e020",
+      "description": "An op script (the `script` the edit case `derive-reordered` answers). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/derive-unrelated-replaces-every-step-after",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/derive-unrelated-replaces-every-step-after.json",
+      "sha256": "eb169ed17ed28fdbab37019066d30d14ebd67e8298fed736f9c256c8c6d96d1e",
+      "digest": "sha256:eb169ed17ed28fdbab37019066d30d14ebd67e8298fed736f9c256c8c6d96d1e",
+      "pipelineHash": "sha256:6da3c95de88621f190db972a8e7a5ece9d73ae622130ee333c1055dcab617d66",
+      "description": "A pipeline tree (the `after` the edit case `derive-unrelated-replaces-every-step` takes). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
+    },
+    {
+      "id": "tree/derive-unrelated-replaces-every-step-result-script",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "script",
+      "file": "tree/derive-unrelated-replaces-every-step-result-script.json",
+      "sha256": "cbf917193918d7bcbd9789602fd36051cbc953363401b498e8aadaaf5fa7dfdd",
+      "description": "An op script (the `script` the edit case `derive-unrelated-replaces-every-step` answers). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/independent-rewrites-of-two-steps-left",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "script",
+      "file": "tree/independent-rewrites-of-two-steps-left.json",
+      "sha256": "3346d20bdd114f552f25e9c10c6133ad5838ddeb89955612257ced4758d514e4",
+      "description": "An op script (the `left` the edit case `independent-rewrites-of-two-steps` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/independent-rewrites-of-two-steps-right",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "script",
+      "file": "tree/independent-rewrites-of-two-steps-right.json",
+      "sha256": "abfa292bb61331e12c09b61c3b0f9f5c538bab9a99e3c2fa69cbecbf767095e4",
+      "description": "An op script (the `right` the edit case `independent-rewrites-of-two-steps` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/insert-a-pipeline-refused-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/insert-a-pipeline-refused-op.json",
+      "sha256": "79dc12daa49ab1a3119a96e1241d5d51d80978c313c75e9d59439c76ba24a02a",
+      "description": "An op (the `op` the edit case `insert-a-pipeline-refused` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/insert-a-repeated-id-refused-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/insert-a-repeated-id-refused-op.json",
+      "sha256": "214c9eb86ce5dba56231d0f945298b759e10f1f714b73d9a25ec2aa5984ff8d1",
+      "description": "An op (the `op` the edit case `insert-a-repeated-id-refused` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/insert-after-an-unknown-step-refused-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/insert-after-an-unknown-step-refused-op.json",
+      "sha256": "b2aef9668d15ad106481091ccc614a0d616dce482f61116174538429911f1408",
+      "description": "An op (the `op` the edit case `insert-after-an-unknown-step-refused` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/insert-after-the-group-refused-ill-typed-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/insert-after-the-group-refused-ill-typed-op.json",
+      "sha256": "ec5bde0494bee2795b4a3878bcbf4f0f90804f1d0d4b106cd3d02c2ccb54147e",
+      "description": "An op (the `op` the edit case `insert-after-the-group-refused-ill-typed` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/insert-child-appends-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/insert-child-appends-op.json",
+      "sha256": "12cdee62648efd72bd694a656fb5085b84ba9829f33f82a439a3572f8798d99d",
+      "description": "An op (the `op` the edit case `insert-child-appends` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/insert-child-appends-result-tree",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/insert-child-appends-result-tree.json",
+      "sha256": "0c4af6b6fca9fe3054dbed453abdc29609c2001cf054a982468005d984429eb0",
+      "digest": "sha256:0c4af6b6fca9fe3054dbed453abdc29609c2001cf054a982468005d984429eb0",
+      "pipelineHash": "sha256:b3215b48d8fb872daf470a0b21ae8dc61050321fa5ed86abf6bf5d49e8db0000",
+      "description": "A pipeline tree (the `tree` the edit case `insert-child-appends` answers). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
+    },
+    {
+      "id": "tree/insert-first-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/insert-first-op.json",
+      "sha256": "e5fa67dada2ccb574e092195fa14ec7edc7f345bf9267c0ac00dd7d0cda2613f",
+      "description": "An op (the `op` the edit case `insert-first` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/insert-first-result-tree",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/insert-first-result-tree.json",
+      "sha256": "230b38cd4353a446036ed5ba8e96d6e5f61d8abf9ad182c0a038a01ffc7ed9f6",
+      "digest": "sha256:230b38cd4353a446036ed5ba8e96d6e5f61d8abf9ad182c0a038a01ffc7ed9f6",
+      "pipelineHash": "sha256:da944935cd98c59aa441e4d7a9b78dd9078610996818aad461e7c5e0e175ade2",
+      "description": "A pipeline tree (the `tree` the edit case `insert-first` answers). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
+    },
+    {
+      "id": "tree/insert-mid-pipeline-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/insert-mid-pipeline-op.json",
+      "sha256": "fc2abe29526747e11e68b2785cca3090487cb915fc6bac76398dd236e6705e37",
+      "description": "An op (the `op` the edit case `insert-mid-pipeline` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/lift-empty-result-tree",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/lift-empty-result-tree.json",
+      "sha256": "62c55766ebaccd8a0b9412be406d9cf32c4e4e5481de96cd46472fbe16ba9706",
+      "digest": "sha256:62c55766ebaccd8a0b9412be406d9cf32c4e4e5481de96cd46472fbe16ba9706",
+      "pipelineHash": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "description": "A pipeline tree (the `tree` the edit case `lift-empty` answers). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
+    },
+    {
+      "id": "tree/lift-result-tree",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/lift-result-tree.json",
+      "sha256": "ccb48c384916b545acac082be6e263c5153124e92c349f8e2fd102c3fa42e62d",
+      "digest": "sha256:ccb48c384916b545acac082be6e263c5153124e92c349f8e2fd102c3fa42e62d",
+      "pipelineHash": "sha256:dde780ebd7d359c08b59589f4185148cb823ed7f4ce994568855ed954e00b1ca",
+      "description": "A pipeline tree (the `tree` the edit case `lift` answers). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
+    },
+    {
+      "id": "tree/lower-tree",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/lower-tree.json",
+      "sha256": "0a459320b79221cfc436626676db933129471a7c7286466b4e0716f7f935b2c9",
+      "digest": "sha256:0a459320b79221cfc436626676db933129471a7c7286466b4e0716f7f935b2c9",
+      "pipelineHash": "sha256:f1673e2916288d11e3d6364ccc2fb2c817d2c078337794f886fb16a5abbb33de",
+      "description": "A pipeline tree (the `tree` the edit case `lower` takes). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
+    },
+    {
+      "id": "tree/move-to-the-end-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/move-to-the-end-op.json",
+      "sha256": "91c66a4b9ca04f1cbb444a2926ec8121a1b407380fba5fce24afdfb5583dafef",
+      "description": "An op (the `op` the edit case `move-to-the-end` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/move-to-the-end-result-tree",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/move-to-the-end-result-tree.json",
+      "sha256": "13780310603a18f7fe41e59efa32f11a267c74698e30d1475c672f2979194e9f",
+      "digest": "sha256:13780310603a18f7fe41e59efa32f11a267c74698e30d1475c672f2979194e9f",
+      "pipelineHash": "sha256:f9b42ccb2de70092498e68710dbda2488b0f401d9b88704c030c3c142f69608d",
+      "description": "A pipeline tree (the `tree` the edit case `move-to-the-end` answers). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
+    },
+    {
+      "id": "tree/move-under-a-step-refused-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/move-under-a-step-refused-op.json",
+      "sha256": "5cfed8dfd143e4711878b6b2c874688029a05163187466ae1364c9ab90e6deac",
+      "description": "An op (the `op` the edit case `move-under-a-step-refused` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/reject-missing-children",
+      "family": "tree",
+      "kind": "reject",
+      "document": "tree",
+      "file": "tree/reject-missing-children.json",
+      "sha256": "182b1b706f1df9c3b10a14182eb9492e4293800be63a5cb913efaee86a83dd55",
+      "reject": "missing-member",
+      "detect": "schema",
+      "description": "A step without its `children` member. A step's children are always written, empty."
+    },
+    {
+      "id": "tree/reject-not-a-node",
+      "family": "tree",
+      "kind": "reject",
+      "document": "tree",
+      "file": "tree/reject-not-a-node.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "reject": "not-a-pipeline",
+      "detect": "schema",
+      "description": "An array where a tree (a node) is expected."
+    },
+    {
+      "id": "tree/reject-null-id",
+      "family": "tree",
+      "kind": "reject",
+      "document": "tree",
+      "file": "tree/reject-null-id.json",
+      "sha256": "9473f9481ab3d116d8bca829e9310be456ba8fae0d01df074a2e0d40ee820da1",
+      "reject": "null-member",
+      "detect": "schema",
+      "description": "A node whose id is null."
+    },
+    {
+      "id": "tree/reject-op-missing-member",
+      "family": "tree",
+      "kind": "reject",
+      "document": "op",
+      "file": "tree/reject-op-missing-member.json",
+      "sha256": "756c96df61cd5d2ff189ce68801e881bdf0aa2beef5a80007131b07b8494e292",
+      "reject": "missing-member",
+      "detect": "schema",
+      "description": "A `moveNode` without its `newParent`."
+    },
+    {
+      "id": "tree/reject-op-order-not-a-list",
+      "family": "tree",
+      "kind": "reject",
+      "document": "op",
+      "file": "tree/reject-op-order-not-a-list.json",
+      "sha256": "8f078baa92358277cab0bd137b0eba74cd7f4051ab6eea02234990b57a9faada",
+      "reject": "wrong-type",
+      "detect": "schema",
+      "description": "An ill-typed edit: a `reorderChildren` whose `order` is a string where an array of ids is required."
+    },
+    {
+      "id": "tree/reject-op-target-not-a-string",
+      "family": "tree",
+      "kind": "reject",
+      "document": "op",
+      "file": "tree/reject-op-target-not-a-string.json",
+      "sha256": "29519c586c5460c0528c79b7ad2afb9285dbebf171cafb1a893c1cda0c5ac82a",
+      "reject": "wrong-type",
+      "detect": "schema",
+      "description": "An ill-typed edit: a `removeNode` whose `target` is a number. A node is addressed by its id, a string, never by a position."
+    },
+    {
+      "id": "tree/reject-pipeline-under-the-pipeline",
+      "family": "tree",
+      "kind": "reject",
+      "document": "tree",
+      "file": "tree/reject-pipeline-under-the-pipeline.json",
+      "sha256": "edba728ccbd0b11623ac1535ed79df045df9e849186e75038f43f86082cd69ae",
+      "reject": "ill-shaped",
+      "detect": "schema",
+      "description": "A pipeline node as a child of the pipeline: every child of the root is a step."
+    },
+    {
+      "id": "tree/reject-repeated-id",
+      "family": "tree",
+      "kind": "reject",
+      "document": "tree",
+      "file": "tree/reject-repeated-id.json",
+      "sha256": "fb1930c8d80743278199991a84fbd648c8471b2979884a1fa2cea87cf8c23253",
+      "reject": "ill-shaped",
+      "detect": "rule",
+      "description": "Two steps carrying one id. An op addresses a node by its id, so a tree with a repeated id has no single reading."
+    },
+    {
+      "id": "tree/reject-root-not-the-pipeline",
+      "family": "tree",
+      "kind": "reject",
+      "document": "tree",
+      "file": "tree/reject-root-not-the-pipeline.json",
+      "sha256": "465a9284438f95f0766d17ddf5e7be78095c7144a2d49ec86cb9d9b603b4757a",
+      "reject": "ill-shaped",
+      "detect": "schema",
+      "description": "A tree whose root is a step: the root of a tree is the pipeline."
+    },
+    {
+      "id": "tree/reject-script-not-a-list",
+      "family": "tree",
+      "kind": "reject",
+      "document": "script",
+      "file": "tree/reject-script-not-a-list.json",
+      "sha256": "d76c0e3dcd366584107921bcb1278947d1b288a03ef236bb890434ae1a056cff",
+      "reject": "not-a-pipeline",
+      "detect": "schema",
+      "description": "A single op where a script (an array of ops) is expected."
+    },
+    {
+      "id": "tree/reject-step-holds-children",
+      "family": "tree",
+      "kind": "reject",
+      "document": "tree",
+      "file": "tree/reject-step-holds-children.json",
+      "sha256": "a9d9faae719ebd166479c8fba5a3f4e9b27f6e66c6716cca0f24819dfc18104c",
+      "reject": "ill-shaped",
+      "detect": "schema",
+      "description": "A step holding a child: a step holds none."
+    },
+    {
+      "id": "tree/reject-unknown-node",
+      "family": "tree",
+      "kind": "reject",
+      "document": "tree",
+      "file": "tree/reject-unknown-node.json",
+      "sha256": "ce463d024ae3c53ff56ca886a8fc99d92b1aec0dc4f5e2f3fae776fedad29531",
+      "reject": "unknown-tag",
+      "detect": "schema",
+      "description": "A node whose `$type` is neither `pipeline` nor `step`."
+    },
+    {
+      "id": "tree/reject-unknown-op",
+      "family": "tree",
+      "kind": "reject",
+      "document": "op",
+      "file": "tree/reject-unknown-op.json",
+      "sha256": "6ae65174130f651cd7bed2b95aa4ff0ffdd6cecbc5bf551fc22ad044d440d398",
+      "reject": "unknown-tag",
+      "detect": "schema",
+      "description": "An op whose `$type` is not one of the six ops."
+    },
+    {
+      "id": "tree/reject-unknown-step",
+      "family": "tree",
+      "kind": "reject",
+      "document": "tree",
+      "file": "tree/reject-unknown-step.json",
+      "sha256": "3fe3f390f6136b2399b03553d9e16a9443cb2db38b79e2d9595248e6562fcde0",
+      "reject": "unknown-tag",
+      "detect": "schema",
+      "description": "A step node whose payload is not a step of this version: the payload is read as a pipeline's step is."
+    },
+    {
+      "id": "tree/remove-the-derive-refused-ill-typed-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/remove-the-derive-refused-ill-typed-op.json",
+      "sha256": "4f330be21333cfed159836c8619607359b32054805afb78662151a5c737f8b53",
+      "description": "An op (the `op` the edit case `remove-the-derive-refused-ill-typed` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/remove-the-root-refused-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/remove-the-root-refused-op.json",
+      "sha256": "32a7c3ba5acd87a23ec8c2d4eb9d137c432c47f16e087931a7f9ae3039fbb4b0",
+      "description": "An op (the `op` the edit case `remove-the-root-refused` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/remove-the-sort-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/remove-the-sort-op.json",
+      "sha256": "5476edad4483859f4ddd308a22e34e6649c92872181137ad733524df0ba9aa1a",
+      "description": "An op (the `op` the edit case `remove-the-sort` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/remove-the-sort-result-tree",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/remove-the-sort-result-tree.json",
+      "sha256": "62d7e5bcb59f489c0135a5e6c0e6b578e03361f37b43c0e36a5ce6216856088b",
+      "digest": "sha256:62d7e5bcb59f489c0135a5e6c0e6b578e03361f37b43c0e36a5ce6216856088b",
+      "pipelineHash": "sha256:a9054a39597883c56926ef764b709462dfaf04267b8119de2ad4da554db92fd6",
+      "description": "A pipeline tree (the `tree` the edit case `remove-the-sort` answers). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
+    },
+    {
+      "id": "tree/reorder-ill-typed-refused-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/reorder-ill-typed-refused-op.json",
+      "sha256": "d9648ed67124e6fdaa5e13009babe6efa01fddbcf8bc7a390ac8c694170d107d",
+      "description": "An op (the `op` the edit case `reorder-ill-typed-refused` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/reorder-not-a-permutation-refused-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/reorder-not-a-permutation-refused-op.json",
+      "sha256": "efa255be178be07fa502563c088d2c49bfba77741382e92bffe90d58d921b79e",
+      "description": "An op (the `op` the edit case `reorder-not-a-permutation-refused` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/reorder-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/reorder-op.json",
+      "sha256": "7c6cbbcfb76a0a80a77443cd893ab026631b18b90f2d16a1cf1bbecf760d1713",
+      "description": "An op (the `op` the edit case `reorder` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/rewrite-a-group-key-refused-ill-typed-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/rewrite-a-group-key-refused-ill-typed-op.json",
+      "sha256": "dfd109b2fbd45d2c4f36e18f7a054db8f4d42a2f0a451ca56a015e4dcc4d68c3",
+      "description": "An op (the `op` the edit case `rewrite-a-group-key-refused-ill-typed` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/rewrite-a-step-as-a-pipeline-refused-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/rewrite-a-step-as-a-pipeline-refused-op.json",
+      "sha256": "d3385030f00085aa56cb882f3db91e76fbd4b0456965e60053bca7b2c86f45a9",
+      "description": "An op (the `op` the edit case `rewrite-a-step-as-a-pipeline-refused` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/rewrite-an-unknown-step-refused-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/rewrite-an-unknown-step-refused-op.json",
+      "sha256": "af57ac6523d24fa153053adf43a7a1b7c300177845d95180a0ab36af75da154b",
+      "description": "An op (the `op` the edit case `rewrite-an-unknown-step-refused` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/rewrite-the-filter-op",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/rewrite-the-filter-op.json",
+      "sha256": "aba74a08c5e0295796f449f9cd191c8193ba228175698fa531255ad83cdc3362",
+      "description": "An op (the `op` the edit case `rewrite-the-filter` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/rewrite-the-filter-result-tree",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/rewrite-the-filter-result-tree.json",
+      "sha256": "702db8cfd4e1f1b8b90678a13ac8c479f1689fe7c92a14aba82b49b57fdea1ba",
+      "digest": "sha256:702db8cfd4e1f1b8b90678a13ac8c479f1689fe7c92a14aba82b49b57fdea1ba",
+      "pipelineHash": "sha256:61c3ed2511b35b5e1c27c3e957a66f30c3ac8bdda964acb4b2ccf5aff3e87511",
+      "description": "A pipeline tree (the `tree` the edit case `rewrite-the-filter` answers). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
+    },
+    {
+      "id": "tree/rewrites-of-one-step-interfere-right",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "script",
+      "file": "tree/rewrites-of-one-step-interfere-right.json",
+      "sha256": "d0b0fd4381f60e7f93df37f8b6c25bdca4fc96c502a771e2546ed33a3379348a",
+      "description": "An op script (the `right` the edit case `rewrites-of-one-step-interfere` takes). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/script-result-script",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "script",
+      "file": "tree/script-result-script.json",
+      "sha256": "5f6c45f26a93ea255c5f64228908d5d6ccd8212a28b024d03973676716ba5d56",
+      "description": "An op script (the `script` the edit case `script` answers). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/specimen-op-batch",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/specimen-op-batch.json",
+      "sha256": "5c16a91e4839602ea83954a02593f8b2e74d7f538eca23890ee48a6c1a2edc5c",
+      "description": "An op (the wire-surface harness's, reaching every member its kind names). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/specimen-op-insert-child",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/specimen-op-insert-child.json",
+      "sha256": "19208a71b3a66b5f95dd4b54bad7b83e9200bae850abc59315d64d3806728770",
+      "description": "An op (the wire-surface harness's, reaching every member its kind names). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/specimen-op-move-node",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/specimen-op-move-node.json",
+      "sha256": "15218a024ca01f89a3ffb0bc6d7bd4bf00d2fd57c4c4f5adebd4ef135d7cbb91",
+      "description": "An op (the wire-surface harness's, reaching every member its kind names). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/specimen-op-remove-node",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/specimen-op-remove-node.json",
+      "sha256": "d76c0e3dcd366584107921bcb1278947d1b288a03ef236bb890434ae1a056cff",
+      "description": "An op (the wire-surface harness's, reaching every member its kind names). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/specimen-op-reorder-children",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/specimen-op-reorder-children.json",
+      "sha256": "a9288d62f03d856009f9ffdba4b89400f0cd35b44be205784be8a3887fba89d2",
+      "description": "An op (the wire-surface harness's, reaching every member its kind names). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/specimen-op-update-node",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "op",
+      "file": "tree/specimen-op-update-node.json",
+      "sha256": "4db3f538b9c6f45967d1f4ca83a82b7a7eb4188d5168f005a597605bdc255035",
+      "description": "An op (the wire-surface harness's, reaching every member its kind names). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/specimen-script",
+      "family": "tree",
+      "kind": "round-trip",
+      "document": "script",
+      "file": "tree/specimen-script.json",
+      "sha256": "c081955071e1e2b32c11b0ffcc23a60efd022dc167bbbfb937edd1b165b17da3",
+      "description": "An op script (the wire-surface harness's, reaching every member its kind names). Decode and re-encode it byte for byte."
+    },
+    {
+      "id": "tree/specimen-tree",
+      "family": "tree",
+      "kind": "hash",
+      "document": "tree",
+      "file": "tree/specimen-tree.json",
+      "sha256": "81e03ab4f831424d719bd05e5a3e4c454ab7440d478721703699df7ca9e62b3e",
+      "digest": "sha256:81e03ab4f831424d719bd05e5a3e4c454ab7440d478721703699df7ca9e62b3e",
+      "pipelineHash": "sha256:a82d75f66b759246871af23ec87fbb425d2c136f262ecc7e601d7b61c0424436",
+      "description": "A pipeline tree (the wire-surface harness's, reaching every member its kind names). Decode and re-encode it byte for byte; `digest` is its content address, node ids included, and `pipelineHash` the pipeline hash of the steps it lowers to, ids excluded."
     }
   ]
 }

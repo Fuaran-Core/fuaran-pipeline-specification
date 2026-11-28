@@ -11,15 +11,16 @@
 //   1. Index integrity — is every file on disk in the manifest, does every
 //      entry point at a file that exists, does every recorded sha256 match the
 //      bytes, and is every entry well-formed for its kind?
-//   2. Structure — does every document a reader must read (each hash and
-//      accept document, and each accept vector's canonical form) validate
-//      against schemas/v1/pipeline.schema.json?
-//   3. Rules — what §4 and §5 require that no schema can say: a date in the
-//      calendar, an instant's and a decimal's canonical text in a canonical
+//   2. Structure — does every document a reader must read (each hash,
+//      round-trip and accept document, and each accept vector's canonical
+//      form) validate against the schema of the document it is: a pipeline,
+//      a tree, an op or a script (the manifest's `schemas`, under schemas/v1/)?
+//   3. Rules — what §4, §5 and §11 require that no schema can say: a date in
+//      the calendar, an instant's and a decimal's canonical text in a canonical
 //      document, unit text, an admitted family and link, `n` exactly with
 //      `ntile`, `power` exactly with `tweedie`, `theta` only with
 //      `negativeBinomial`, a seed in range, two coordinates per knot, no
-//      repeated member.
+//      repeated member, no id two nodes of a tree carry.
 //   4. Rejection — does every reject vector actually FAIL, by the means its
 //      `detect` names (the schema, or a rule)? A reject vector that quietly
 //      passes reports a check that is not happening.
@@ -116,11 +117,40 @@ function parseStrict(text) {
 
 const SUPPORTED = new Set([
   "$schema", "$ref", "$comment", "$defs", "title", "type", "const", "enum", "pattern", "minLength",
-  "minimum", "maximum", "minItems", "items", "properties", "required", "additionalProperties", "oneOf",
+  "minimum", "maximum", "minItems", "maxItems", "items", "properties", "required", "additionalProperties", "oneOf",
 ]);
 
-const schemaFile = resolve(here, "..", "schemas", "v1", "pipeline.schema.json");
-const rootSchema = JSON.parse(readFileSync(schemaFile, "utf8"));
+// The schemas, by path. A `$ref` names a schema file relative to the one it is in, and a JSON pointer
+// within it (`pipeline.schema.json#/$defs/step`); `#/…` alone stays in the same file.
+const schemaDir = resolve(here, "..", "schemas", "v1");
+const schemaCache = new Map();
+function schemaDocument(file) {
+  if (!schemaCache.has(file)) schemaCache.set(file, JSON.parse(readFileSync(file, "utf8")));
+  return schemaCache.get(file);
+}
+
+function pointer(file, fragment, ref) {
+  let node = schemaDocument(file);
+  for (const segment of fragment.split("/").slice(1)) {
+    node = node[segment];
+    if (node === undefined) throw new Error(`unresolvable $ref '${ref}'`);
+  }
+  return node;
+}
+
+/** A schema location — a path relative to wire-fixtures/, with an optional pointer — as { file, schema }. */
+function schemaAt(location, baseFile) {
+  const [path, fragment = ""] = location.split("#");
+  const file = path === "" ? baseFile : resolve(baseFile ? dirname(baseFile) : here, path);
+  return { file, schema: pointer(file, fragment, location) };
+}
+
+/** The schema each document is read against, from the manifest's `schemas` (§9.7). */
+function schemaFor(manifest, document) {
+  const location = manifest.schemas?.[document];
+  if (typeof location !== "string") throw new Error(`the manifest names no schema for a ${document} document`);
+  return schemaAt(location, null);
+}
 
 function auditKeywords(node, path, out) {
   if (Array.isArray(node)) return node.forEach((item, i) => auditKeywords(item, `${path}[${i}]`, out));
@@ -135,20 +165,14 @@ function auditKeywords(node, path, out) {
   }
 }
 
-function deref(ref) {
-  let node = rootSchema;
-  for (const segment of ref.replace(/^#/, "").split("/").slice(1)) {
-    node = node[segment];
-    if (node === undefined) throw new Error(`unresolvable $ref '${ref}'`);
-  }
-  return node;
-}
-
 const typeOf = (v) =>
   v === null ? "null" : Array.isArray(v) ? "array" : Number.isInteger(v) ? "integer" : typeof v === "number" ? "number" : typeof v;
 
-function validate(value, schema, at = "") {
-  if (schema.$ref) return validate(value, deref(schema.$ref), at);
+function validate(value, schema, file, at = "") {
+  if (schema.$ref) {
+    const target = schemaAt(schema.$ref, file);
+    return validate(value, target.schema, target.file, at);
+  }
   const bad = [];
   const kind = typeOf(value);
   const where = at || "/";
@@ -171,18 +195,20 @@ function validate(value, schema, at = "") {
     bad.push(`${where}: ${value} > ${schema.maximum}`);
   if (schema.minItems !== undefined && Array.isArray(value) && value.length < schema.minItems)
     bad.push(`${where}: fewer than ${schema.minItems} items`);
-  if (schema.items && Array.isArray(value)) value.forEach((x, i) => bad.push(...validate(x, schema.items, `${at}[${i}]`)));
+  if (schema.maxItems !== undefined && Array.isArray(value) && value.length > schema.maxItems)
+    bad.push(`${where}: more than ${schema.maxItems} items`);
+  if (schema.items && Array.isArray(value)) value.forEach((x, i) => bad.push(...validate(x, schema.items, file, `${at}[${i}]`)));
   if (kind === "object") {
     for (const key of schema.required ?? []) if (!(key in value)) bad.push(`${where}: missing required member '${key}'`);
     for (const [key, member] of Object.entries(value)) {
       const property = schema.properties?.[key];
-      if (property) bad.push(...validate(member, property, `${at}.${key}`));
+      if (property) bad.push(...validate(member, property, file, `${at}.${key}`));
       else if (typeof schema.additionalProperties === "object")
-        bad.push(...validate(member, schema.additionalProperties, `${at}.${key}`));
+        bad.push(...validate(member, schema.additionalProperties, file, `${at}.${key}`));
     }
   }
   if (schema.oneOf) {
-    const matches = schema.oneOf.filter((s) => validate(value, s, at).length === 0).length;
+    const matches = schema.oneOf.filter((s) => validate(value, s, file, at).length === 0).length;
     if (matches !== 1) bad.push(`${where}: matched ${matches} of ${schema.oneOf.length} alternatives`);
   }
   return bad;
@@ -389,21 +415,45 @@ function ruleViolations(doc, canonical) {
   return bad;
 }
 
+// ── §11.1: the rule of a tree no schema can state ────────────────────
+
+/** Every id two nodes of a tree carry: the root's and every step's. */
+function treeViolations(doc) {
+  if (doc === null || typeof doc !== "object" || Array.isArray(doc)) return [];
+  const seen = new Set();
+  const bad = [];
+  for (const n of [doc, ...(Array.isArray(doc.children) ? doc.children : [])]) {
+    if (n === null || typeof n !== "object" || typeof n.id !== "string") continue;
+    if (seen.has(n.id)) bad.push(`two nodes carry the id '${n.id}'`);
+    seen.add(n.id);
+  }
+  return bad;
+}
+
+/** Every rule violation in a parsed document of the kind named. */
+const documentViolations = (doc, document, canonical) =>
+  [...ruleViolations(doc, canonical), ...(document === "tree" ? treeViolations(doc) : [])];
+
 // ── the checks, over (manifest, files) so the self-test can run them on mutated copies ──
 
 const sha256Hex = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const KINDS = new Set(["hash", "round-trip", "reject", "accept"]);
-const CLASSES = new Set(["not-json", "not-a-pipeline", "null-member", "repeated-member", "missing-member", "wrong-type", "unknown-tag", "invalid-value"]);
+const CLASSES = new Set(["not-json", "not-a-pipeline", "null-member", "repeated-member", "missing-member", "wrong-type", "unknown-tag", "invalid-value", "ill-shaped"]);
+// The documents a vector's file can be (§9.1): a pipeline, unless the `tree` family names another.
+const TREE_DOCUMENTS = new Set(["tree", "op", "script"]);
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
 
 function check(manifest, files) {
   const failures = [];
   let documents = 0;
   const fail = (m) => failures.push(m);
+  const documentOf = (v) => v.document ?? "pipeline";
 
   // 1. index integrity
   if (manifest.specification !== "compute-pipeline-wire") fail("manifest: not this specification's corpus");
   if (manifest.formatVersion !== 1) fail("manifest: a format version this text does not define");
   if (!Array.isArray(manifest.reservedFamilies)) fail("manifest: reservedFamilies must be present, even empty");
+  else for (const f of manifest.reservedFamilies) if (manifest.families.includes(f)) fail(`manifest: '${f}' is both a family and reserved`);
   const ids = new Set();
   const enumerated = new Set();
   for (const v of manifest.vectors) {
@@ -413,12 +463,18 @@ function check(manifest, files) {
     if (v.file !== `${v.id}.json` || !v.id.startsWith(`${v.family}/`)) fail(`${v.id}: id, family and file disagree`);
     if (!manifest.families.includes(v.family)) fail(`${v.id}: family '${v.family}' is not registered`);
     if (!KINDS.has(v.kind)) fail(`${v.id}: unknown kind '${v.kind}'`);
+    if (v.family === "tree" ? !TREE_DOCUMENTS.has(v.document) : "document" in v)
+      fail(`${v.id}: a tree vector names its document (tree, op or script), and no other vector does`);
     if (!files.has(v.file)) {
       fail(`${v.id}: no file ${v.file}`);
       continue;
     }
     if (sha256Hex(files.get(v.file)) !== v.sha256) fail(`${v.id}: the recorded sha256 is not the file's`);
-    if ((v.kind === "hash" || v.kind === "accept") && !/^sha256:[0-9a-f]{64}$/.test(v.digest ?? "")) fail(`${v.id}: no well-formed digest`);
+    const minted = documentOf(v) === "pipeline" || documentOf(v) === "tree";
+    if ((v.kind === "hash" || v.kind === "accept") && minted && !DIGEST.test(v.digest ?? "")) fail(`${v.id}: no well-formed digest`);
+    if ((v.kind === "hash" || v.kind === "accept") && documentOf(v) === "tree" && !DIGEST.test(v.pipelineHash ?? ""))
+      fail(`${v.id}: a tree records the pipeline hash of the pipeline it lowers to`);
+    if (v.kind === "hash" && !minted) fail(`${v.id}: an op or a script has no digest, so it is a round-trip vector`);
     if (v.kind === "accept" && typeof v.canonical !== "string") fail(`${v.id}: an accept vector records its canonical document`);
     if (v.kind === "reject" && (!CLASSES.has(v.reject) || !["schema", "rule"].includes(v.detect)))
       fail(`${v.id}: a reject vector names a registered class and a detection`);
@@ -429,12 +485,25 @@ function check(manifest, files) {
     if (!manifest.vectors.some((v) => v.family === family)) fail(`family '${family}' carries no vector`);
 
   // 2–4. structure, rules, rejection
+  const schemas = new Map();
+  for (const document of ["pipeline", ...TREE_DOCUMENTS]) {
+    try {
+      schemas.set(document, schemaFor(manifest, document));
+    } catch (error) {
+      fail(`manifest: ${error.message}`);
+    }
+  }
   const audit = [];
-  auditKeywords(rootSchema, "", audit);
+  for (const file of readdirSync(schemaDir)) auditKeywords(schemaDocument(join(schemaDir, file)), file, audit);
   audit.forEach(fail);
+  const structure = (doc, document) => {
+    const s = schemas.get(document);
+    return s ? validate(doc, s.schema, s.file) : [`no schema for a ${document} document`];
+  };
 
   for (const v of manifest.vectors) {
     if (!files.has(v.file)) continue;
+    const document = documentOf(v);
     const text = files.get(v.file).toString("utf8");
     documents += 1;
     let doc;
@@ -446,8 +515,8 @@ function check(manifest, files) {
     }
 
     if (v.kind === "reject") {
-      const schemaBad = parseError ? [] : validate(doc, rootSchema);
-      const ruleBad = parseError ? [parseError] : ruleViolations(doc, false);
+      const schemaBad = parseError ? [] : structure(doc, document);
+      const ruleBad = parseError ? [parseError] : documentViolations(doc, document, false);
       const caught = v.detect === "schema" ? schemaBad.length > 0 : ruleBad.length > 0;
       if (!caught) fail(`${v.id}: a reject vector its detection ('${v.detect}') does not refuse`);
       continue;
@@ -456,12 +525,12 @@ function check(manifest, files) {
       fail(`${v.id}: ${parseError}`);
       continue;
     }
-    for (const b of validate(doc, rootSchema)) fail(`${v.id}: schema ${b}`);
-    for (const b of ruleViolations(doc, v.kind !== "accept")) fail(`${v.id}: rule ${b}`);
+    for (const b of structure(doc, document)) fail(`${v.id}: schema ${b}`);
+    for (const b of documentViolations(doc, document, v.kind !== "accept")) fail(`${v.id}: rule ${b}`);
     if (v.kind === "accept") {
       const c = parseStrict(v.canonical);
-      for (const b of validate(c, rootSchema)) fail(`${v.id} (canonical): schema ${b}`);
-      for (const b of ruleViolations(c, true)) fail(`${v.id} (canonical): rule ${b}`);
+      for (const b of structure(c, document)) fail(`${v.id} (canonical): schema ${b}`);
+      for (const b of documentViolations(c, document, true)) fail(`${v.id} (canonical): rule ${b}`);
     }
   }
   return { failures, documents };
@@ -509,6 +578,23 @@ if (selfTest) {
   expectRed("a reject vector that is readable", reindexed(rejectVector.id, readable), withFile(rejectVector.file, readable));
   expectRed("a reject class nobody registered", { ...manifest, vectors: manifest.vectors.map((v) => (v.id === rejectVector.id ? { ...v, reject: "made-up" } : v)) }, files);
   expectRed("a repeated member", reindexed(hashVector.id, '[{"$type":"distinct","$type":"distinct"}]'), withFile(hashVector.file, '[{"$type":"distinct","$type":"distinct"}]'));
+
+  // The tree family (§11): each document is held to its own schema and rules.
+  const treeVector = manifest.vectors.find((v) => v.document === "tree" && v.kind === "hash");
+  const opVector = manifest.vectors.find((v) => v.document === "op" && v.kind === "round-trip");
+  const treeReject = manifest.vectors.find((v) => v.document === "tree" && v.kind === "reject" && v.detect === "schema");
+  const step = (id, children = "[]") => `{"$type":"step","children":${children},"id":"${id}","step":{"$type":"distinct"}}`;
+  const tree = (...steps) => `{"$type":"pipeline","children":[${steps.join(",")}],"id":"pipeline"}`;
+  const twice = tree(step("s0"), step("s0"));
+  expectRed("a tree whose two steps carry one id", reindexed(treeVector.id, twice), withFile(treeVector.file, twice));
+  const nested = tree(step("s0", `[${step("s1")}]`));
+  expectRed("a tree whose step holds a child", reindexed(treeVector.id, nested), withFile(treeVector.file, nested));
+  const byPosition = '{"$type":"removeNode","target":0}';
+  expectRed("an op the op schema refuses", reindexed(opVector.id, byPosition), withFile(opVector.file, byPosition));
+  expectRed("a tree reject vector that is readable", reindexed(treeReject.id, tree()), withFile(treeReject.file, tree()));
+  const without = (id, key) => ({ ...manifest, vectors: manifest.vectors.map((v) => (v.id === id ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== key)) : v)) });
+  expectRed("a tree vector naming no document", without(treeVector.id, "document"), files);
+  expectRed("a tree recording no pipeline hash", without(treeVector.id, "pipelineHash"), files);
 
   if (red > 0) process.exit(1);
   console.log("validate.mjs self-test: every check goes red");

@@ -97,3 +97,34 @@ forever, in exchange for a convenience to authors of one implementation's input.
 text has one obvious value however it is written; `15/01/2026` has no defined reading, and two
 spellings of one day would be two pipelines with two hashes. The first implementation tightened its
 reader to this in the change that cut this specification.
+
+## 2026-11-28 — D9: the tree form is specified as documents — a tree, an op, a script — with two digests, and the application of ops left to an implementation
+
+**Chosen.** §11 adds the pipeline's tree form, which the first implementation already emits, under
+D1: the text writes down its bytes. A tree is a `pipeline` node whose children are `step` nodes, each
+carrying an id and its step in the pipeline document's own encoding; an op is one of six tagged
+objects; a script is an array of ops. The `tree` family the manifest reserved (§9.4) is filled: trees
+as `hash` vectors, ops and scripts as `round-trip` vectors, malformed nodes and ill-typed ops as
+`reject` vectors, member order as `accept` vectors, each entry naming its document in a `document`
+member. Two schemas join `schemas/v1/`. One refusal class is added, `ill-shaped` (§10), for a node that
+is not a pipeline tree.
+
+A tree has **two digests**. Its pipeline hash is the hash of the pipeline it lowers to, so it excludes
+the ids and is the hash the list already had (D3). Its **content address** covers the ids, because it
+is the tree's identity where an op, which addresses a node by id, changes it. It is written `sha256:`
+and the digits, as every digest of the corpus is.
+
+**A tree in which two nodes carry one id is refused** (§11.1, rule 4). An op addresses a node by its id,
+so such a tree has no single reading. The first implementation's reader read one before this change and
+was tightened in the change that made this text, as it was for dates (D8).
+
+**Declined.** (a) *Certifying the application of ops* with vectors of a tree, an op and the tree that
+results. What an op does to a pipeline tree is stated (§11.3), but whether an implementation applies it
+alike is a claim about the implementation: the first one also refuses an edit after which a step reads
+a column absent where it runs, which rests on a schema walk this document does not state (§1). Its law
+corpus certifies that; this corpus certifies the documents. (b) *A minting identifier for the content
+address*, on the model of `compute-pipeline-sha256-v1`. Nothing carries a tree's address beside an
+identifier yet; the text says what it is and that it is not a pipeline hash, and an identifier is
+additive when something needs one. (c) *Fixing how an edit mints an id.* Only the lift's rule is
+fixed (§11.2), because two lifts of one pipeline must give one tree; an id an edit introduces is the
+editor's, and the content address records whatever it chose.

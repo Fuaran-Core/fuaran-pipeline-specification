@@ -7,8 +7,9 @@ every step and expression kind and its members, and **`compute-pipeline-sha256-v
 turns a pipeline into a content address. An executable conformance corpus certifies all of it.
 
 ```
-PIPELINE_WIRE.md          the specification. §1–§10 are normative.
-schemas/v1/               the JSON Schema of a pipeline document - structural, subordinate to the text.
+PIPELINE_WIRE.md          the specification. §1–§11 are normative.
+schemas/v1/               the JSON Schemas of a pipeline, a tree and an op script - structural,
+                          subordinate to the text.
 wire-fixtures/            the conformance corpus. manifest.json is the authoritative enumeration.
 run.ps1                   verify: a second emitter, the schema and rule checks, their self-tests,
                           and the publication-boundary sweep.
@@ -24,6 +25,8 @@ LICENSE / NOTICE          Apache-2.0.
 - **Certifying?** [`wire-fixtures/README.md`](wire-fixtures/README.md), and §9.
 - **Holding a pipeline hash and wondering what it identifies?** §7.1 says what it covers and §7.3 what
   it is not.
+- **Holding a tree, or an op that edits one?** §11: the tree has a content address that covers its ids,
+  and a pipeline hash that does not.
 
 ## Verify
 
@@ -36,8 +39,9 @@ Requires Node.js and PowerShell 7; nothing else, and no build step.
 ## Status
 
 **Format version 1.** Every step and expression kind an implementation emits today is specified and
-certifiable. Three kinds are planned and absent (§1): each lands additively, with its text, schema
-and vectors, in the change that adds it. The pipeline's tree form is reserved as the family `tree`.
+certifiable, and so is the pipeline's **tree form** (§11): the pipeline held as a tree of nodes with
+ids, the ops that edit it, and the tree's content address. Three kinds are planned and absent (§1):
+each lands additively, with its text, schema and vectors, in the change that adds it.
 
 ## Where implementations look for this repository
 
