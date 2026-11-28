@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The pipeline tree of PIPELINE_WIRE.md section 11, format version 1. Structural, and subordinate to the text: where the two disagree the text is right and this file is a defect. A step node's payload is a pipeline document's step (pipeline.schema.json). `tree` is a tree document: the pipeline at the root, its children steps holding none. `node` is any node an op carries, whose shape the tree it is applied to holds, not the reader. That no two nodes of a tree carry one id is a rule no schema states (section 11.1).",
+  "title": "Compute pipeline tree, format version 1",
+  "$ref": "#/$defs/tree",
+  "$defs": {
+    "id": {
+      "type": "string"
+    },
+    "tree": {
+      "type": "object",
+      "required": [
+        "$type",
+        "children",
+        "id"
+      ],
+      "properties": {
+        "$type": {
+          "const": "pipeline"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/treeStep"
+          }
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "treeStep": {
+      "type": "object",
+      "required": [
+        "$type",
+        "children",
+        "id",
+        "step"
+      ],
+      "properties": {
+        "$type": {
+          "const": "step"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "step": {
+          "$ref": "pipeline.schema.json#/$defs/step"
+        }
+      }
+    },
+    "node": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "children",
+            "id"
+          ],
+          "properties": {
+            "$type": {
+              "const": "pipeline"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/node"
+              }
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "children",
+            "id",
+            "step"
+          ],
+          "properties": {
+            "$type": {
+              "const": "step"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/node"
+              }
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "step": {
+              "$ref": "pipeline.schema.json#/$defs/step"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

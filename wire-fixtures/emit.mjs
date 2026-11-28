@@ -10,8 +10,13 @@
 // order, writes the canonical bytes by §3 and mints the digest by §7.1, and
 // compares both with what the corpus committed. For every `accept` vector it
 // does the same to the manifest's `canonical` document, which must already be
-// canonical and must mint the recorded digest. Reject vectors are not
-// reproduced: reproducing a document that must be refused shows nothing.
+// canonical and must mint the recorded digest. A `round-trip` vector (an op or
+// a script of the tree family) is re-derived and has no digest. A tree's
+// `digest` is its content address, minted over the tree's own bytes, node ids
+// included (§11.5); its `pipelineHash` is minted over the pipeline the tree
+// lowers to — the array of its steps' payloads, which carries no id (§11.4).
+// Reject vectors are not reproduced: reproducing a document that must be
+// refused shows nothing.
 //
 // One number rule serves every number in a pipeline: the canonical float
 // layout of §3.1 rule 8. Every integer member is a signed 32-bit integer, and
@@ -122,9 +127,12 @@ function compare(manifest, readDocument) {
     else continue;
 
     compared += 1;
+    const document = v.document ?? "pipeline";
+    let value;
     let ours;
     try {
-      ours = Buffer.from(canonical(disordered(JSON.parse(committed.toString("utf8")))), "utf8");
+      value = JSON.parse(committed.toString("utf8"));
+      ours = Buffer.from(canonical(disordered(value)), "utf8");
     } catch (error) {
       failures.push(`${v.id}: ${error.message}`);
       continue;
@@ -133,8 +141,15 @@ function compare(manifest, readDocument) {
       failures.push(`${v.id}: bytes differ\n  committed: ${committed.toString("utf8")}\n  derived:   ${ours.toString("utf8")}`);
       continue;
     }
-    if (v.kind !== "round-trip" && mint(ours) !== v.digest)
-      failures.push(`${v.id}: digest ${mint(ours)}, the manifest records ${v.digest}`);
+    if (v.kind === "round-trip" || (document !== "pipeline" && document !== "tree")) continue;
+    // A pipeline's digest is its pipeline hash (§7.1); a tree's, its content address (§11.5). Both are
+    // minted over the document's own canonical bytes.
+    if (mint(ours) !== v.digest) failures.push(`${v.id}: digest ${mint(ours)}, the manifest records ${v.digest}`);
+    if (document === "tree") {
+      // §11.4: the pipeline a tree lowers to is the array of its steps' payloads, in order — no id in it.
+      const lowered = mint(Buffer.from(canonical(disordered(value.children.map((n) => n.step))), "utf8"));
+      if (lowered !== v.pipelineHash) failures.push(`${v.id}: pipeline hash ${lowered}, the manifest records ${v.pipelineHash}`);
+    }
   }
   return { failures, compared };
 }
@@ -174,6 +189,20 @@ if (selfTest) {
   expectRed(
     "a manifest minting under another identifier",
     compare({ ...manifest, hashAlgorithm: "canonical-json-sha256-v1" }, fromDisk));
+
+  // The tree family (§11): the content address covers the ids, the pipeline hash does not.
+  const treeVector = manifest.vectors.find((v) => v.document === "tree" && v.kind === "hash");
+  const opVector = manifest.vectors.find((v) => v.document === "op" && v.kind === "round-trip");
+  expectRed(
+    "a tree whose content address is its pipeline hash (the ids left out)",
+    compare(others((v) => (v.id === treeVector.id ? { ...v, digest: v.pipelineHash } : v)), fromDisk));
+  expectRed(
+    "a tree whose pipeline hash is its content address (the ids hashed)",
+    compare(others((v) => (v.id === treeVector.id ? { ...v, pipelineHash: v.digest } : v)), fromDisk));
+  expectRed(
+    "an op whose members are out of order",
+    compare({ ...manifest, vectors: [opVector] }, () =>
+      Buffer.from('{"target":"s0","$type":"removeNode"}', "utf8")));
 
   if (red > 0) process.exit(1);
   console.log("emit.mjs self-test: every check goes red");

@@ -1,0 +1,1 @@
+[{"$type":"updateNode","node":{"$type":"step","children":[],"id":"s0-cf80f4cab45d","step":{"$type":"derive","expr":{"$type":"binary","left":{"$type":"col","name":"x"},"op":"mul","right":{"$type":"lit","cell":{"$type":"Float","value":2}}},"name":"z"}}}]

@@ -4,7 +4,7 @@
 identity, stated so that an implementation can be written from this document and the corpus beside it
 without reading anyone's source.
 
-§1–§10 are normative. Appendix A is a checklist; Appendix B is non-normative.
+§1–§11 are normative. Appendix A is a checklist; Appendix B is non-normative.
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
@@ -29,6 +29,8 @@ This document states:
 - the **exactness class** each kind's result carries (§6);
 - the **pipeline hash** — the minting rule `compute-pipeline-sha256-v1` — and how it relates to the
   other digests a reader will meet (§7);
+- the pipeline's **tree form** — the pipeline held as a tree of nodes with ids, and the ops that edit
+  it — and the tree's **content address** (§11);
 - how the format changes (§8), how an implementation certifies against the corpus (§9), and the refusal
   classes a reader names (§10).
 
@@ -41,9 +43,7 @@ are the same pipeline; whether two evaluators answer it the same way is a separa
 a **sequence** of pipelines run as one step, a reference to a **host** function registered outside
 the pipeline, and a **term decomposition** of a fitted model's prediction. Each is added additively
 (§8) by the change that adds it to an emitter, under the forward-coupling rule (§9.5); a version-1
-reader refuses its tag until then (§10, `unknown-tag`). The pipeline's **tree form** — a pipeline
-held as a tree of nodes with ids, edited by operations — is a second shape family this document will
-add in a later revision of version 1; its family name `tree` is reserved in the manifest (§9.4).
+reader refuses its tag until then (§10, `unknown-tag`).
 
 ## 2. Conformance
 
@@ -377,8 +377,8 @@ What the hash covers, and what it does not:
   whose members were written in different orders are one pipeline with one hash (the
   `pipeline/accept-member-order` vector).
 - **Not the history of the pipeline.** A pipeline is hashed as the list of steps it is, never as the
-  sequence of edits that produced it. In particular, the tree form's node ids (§1) are not part of the
-  list and are not hashed: two edit histories that arrive at the same list mint one hash.
+  sequence of edits that produced it. In particular, the tree form's node ids (§11) are not part of the
+  list and are not hashed: two edit histories that arrive at the same list mint one hash (§11.4).
 - **A source by reference contributes its name, not its rows**; an embedded source contributes its
   rows (§4.5).
 
@@ -401,7 +401,7 @@ consequential error available, because each is what a join between independent r
 | Digest | Over what | It is not |
 |---|---|---|
 | The **pipeline hash** (§7.1) | The canonical bytes of the lowered list of steps. | A hash of the tree form, of the data, or of a fit. |
-| The **tree form's content address** (reserved, §1) | The pipeline's tree, node ids included. | The pipeline hash: two trees that lower to one list share a pipeline hash and may differ here. |
+| The **tree form's content address** (§11.5) | The canonical bytes of the pipeline's tree, node ids included. | The pipeline hash: two trees that lower to one list share a pipeline hash and may differ here. |
 | A **specification hash** (`specHash`) under the [model-execution wire specification](https://github.com/Fuaran-Data/fuaran-model-execution-spec) §4.2 | Whatever the submitter's minting rule covers. Where a submitter's model specification **is** a pipeline, it MAY mint `specHash` under this rule, carrying `compute-pipeline-sha256-v1` as its `specHashAlgorithm`; the value is then the pipeline hash. | A hash under `canonical-json-sha256-v1` (that specification's §4.5): the two rules lay out numbers, integers and escapes differently, so over the same pipeline they mint different values. Never compare digests minted under different identifiers. |
 | The **composite key** of that specification (§4.3) | The join of a specification hash with the data and the method that fitted it. | Any hash of a pipeline: one pipeline fitted to two datasets has one pipeline hash and two composite keys. |
 
@@ -469,10 +469,13 @@ vector, its digest. **Counts live in the manifest, never in prose.**
 
 | Kind | What certifying means |
 |---|---|
-| `hash` | Decode the document and re-encode it: the bytes MUST be identical. Then mint the pipeline hash (§7.1): it MUST equal the manifest's `digest`. |
-| `round-trip` | Decode and re-encode; the bytes MUST be identical. (No family carries one in this version: every round-trip vector is also a hash vector.) |
+| `hash` | Decode the document and re-encode it: the bytes MUST be identical. Then mint its digest: it MUST equal the manifest's `digest`. A pipeline's digest is its pipeline hash (§7.1). A tree's is its content address (§11.5), and the manifest also records its `pipelineHash`, the pipeline hash of the pipeline it lowers to (§11.4), which MUST equal the one you mint. |
+| `round-trip` | Decode and re-encode; the bytes MUST be identical. An op and an op script (§11.3) have no digest, so their vectors are round-trip vectors; every round-trip vector of a pipeline or a tree is also a hash vector. |
 | `reject` | The reader MUST refuse the document, for the class the manifest's `reject` names (§10). A refusal for another reason is not a pass. |
-| `accept` | The reader MUST NOT refuse the document. Re-encoding what it read MUST give the manifest's `canonical` bytes, and minting MUST give its `digest`. |
+| `accept` | The reader MUST NOT refuse the document. Re-encoding what it read MUST give the manifest's `canonical` bytes, and minting MUST give its `digest` (and, for a tree, its `pipelineHash`); an op or a script records no digest. |
+
+Every vector's file is a pipeline document, except in the `tree` family, whose entries name the document
+in a `document` member: `tree` (§11.1), `op` or `script` (§11.3). A reader reads the file as that document.
 
 ### 9.2 Families
 
@@ -485,6 +488,7 @@ vector, its digest. **Counts live in the manifest, never in prose.**
 | `slot` | Each slot type, as a literal and as a parameter. |
 | `token` | Every token of every registry, and every column type as a `cast` target. |
 | `source` | A source by reference and an embedded one. |
+| `tree` | The tree form (§11): trees, each with its content address and its pipeline hash; every op kind and op scripts; malformed nodes and ill-typed ops as reject vectors, and member order as accept vectors. |
 
 A `hash` vector's `case` member names the kind or token the document was built to reach; it is
 informative.
@@ -499,8 +503,9 @@ informative.
 ### 9.4 Reservation
 
 `manifest.json` carries `reservedFamilies`. A name reserved there is a family this specification
-intends to add; it is not missing, and an implementation is not failing to run it. `tree` is reserved
-for the tree form (§1). Adding it is additive.
+intends to add; it is not missing, and an implementation is not failing to run it. Adding it is
+additive. `tree` was reserved for the tree form until §11 added it; nothing is reserved now, and the
+member is present and empty.
 
 ### 9.5 Forward coupling
 
@@ -508,7 +513,7 @@ A new step or expression kind, a new token, or a change to any member, ordering,
 class or digest lands **in one change-set** across every artefact it touches:
 
 1. this document;
-2. the schema, `schemas/v1/pipeline.schema.json`;
+2. the schemas in `schemas/v1/` (§9.7);
 3. the corpus and `manifest.json`, regenerated by the emitter that produces it;
 4. the independent checks in `wire-fixtures/`, where they encode a registry or a rule;
 5. the codec of every implementation that certifies against the corpus.
@@ -520,8 +525,9 @@ corpus that lags its emitter certifies nothing, and a specification that lags ei
 
 The corpus is produced by a conformant implementation. [`wire-fixtures/emit.mjs`](wire-fixtures/emit.mjs)
 is a second emitter, written from this document alone in another language: it re-derives the
-canonical bytes of every `hash` and `accept` document from its parsed value, with every object's
-members first put out of order, and mints every digest itself. A divergence between the two is a
+canonical bytes of every `hash`, `round-trip` and `accept` document from its parsed value, with every
+object's members first put out of order, and mints every digest itself, a tree's pipeline hash from the
+pipeline it lowers to. A divergence between the two is a
 defect in this document — a rule missing, or a rule stated that is not the rule being followed —
 before it is a defect in either emitter. Reject vectors are not reproduced: reproducing a document
 that must be refused shows nothing about it.
@@ -529,10 +535,14 @@ that must be refused shows nothing about it.
 ### 9.7 Schema
 
 [`schemas/v1/pipeline.schema.json`](schemas/v1/pipeline.schema.json) is a JSON Schema (draft 2020-12)
-of what a reader accepts. It is structural and subordinate to this document: it cannot say that
-members are ordered, that a hash equals a recomputation, that a date is in the calendar, or that a
-family and a link are admitted. [`wire-fixtures/validate.mjs`](wire-fixtures/validate.mjs) runs it
-beside the rules no schema can state.
+of what a reader accepts as a pipeline document; [`schemas/v1/tree.schema.json`](schemas/v1/tree.schema.json)
+of a tree document (its `$defs/node` is a node of either kind, as an op carries one), and
+[`schemas/v1/op-script.schema.json`](schemas/v1/op-script.schema.json) of an op script (its `$defs/op` is
+one op). The manifest's `schemas` member names the schema of each document. They are structural and
+subordinate to this document: they cannot say that members are ordered, that a hash equals a
+recomputation, that a date is in the calendar, that a family and a link are admitted, or that no two
+nodes of a tree carry one id. [`wire-fixtures/validate.mjs`](wire-fixtures/validate.mjs) runs them beside
+the rules no schema can state.
 
 ## 10. Refusal classes
 
@@ -546,11 +556,123 @@ class each must be refused for.
 | `null-member` | carries `null` anywhere (§3.1 rule 4). |
 | `repeated-member` | names one member twice in one object (§3.1 rule 12). |
 | `missing-member` | lacks a required member, `$type` included. |
-| `wrong-type` | carries a member whose JSON type is not the member's: a string where a number is required, a number outside a 32-bit integer's range or with a fraction where an integer is required, a seed as a number, a quoted non-finite token where a real is required, a `$param` that is not a string. |
+| `wrong-type` | carries a member whose JSON type is not the member's: a string where a number is required, a number outside a 32-bit integer's range or with a fraction where an integer is required, a seed as a number, a quoted non-finite token where a real is required, a `$param` that is not a string, a node's or an op's id that is not a string, a `children`, `order` or `ops` that is not an array. |
 | `unknown-tag` | carries a `$type`, or a registry token (§5.3), that this version does not define. |
 | `invalid-value` | carries a member of the right type whose value is not one: a date, instant, decimal or seed text that is not its type's, a unit text that is not one, a family and link that are not an admitted pair. |
+| `ill-shaped` | is a node, and not a pipeline tree (§11.1): its root is not the pipeline, a child of the root is not a step, a step holds a child, or two of its nodes carry one id. |
 
-Adding a class for a document that was already refused is additive (§8).
+A document of the tree form (§11) is refused for these classes as a pipeline document is: `not-a-pipeline`
+then names a document that is JSON and not the one read — a tree or an op that is not an object, a script
+that is not an array — and the other classes apply member by member, a step's payload as in a pipeline
+document. Adding a class for a document that was already refused is additive (§8).
+
+## 11. The tree form
+
+A pipeline can also be held as a **tree**: the pipeline at the root and one node per step, each node
+carrying a permanent **id**. The tree is the form a pipeline is *edited* in. An **op** (§11.3) addresses a
+node by its id, so an edit records which step it changed rather than replacing the list. Nothing evaluates
+a tree: a tree **lowers** to the pipeline document of §5 (§11.4), which is what an evaluator runs and what
+the pipeline hash covers. The tree's own identity is its **content address** (§11.5).
+
+The tree, an op and an op script are three documents beside the pipeline document. Each is written in the
+canonical encoding of §3, every rule of §3.1 included, and read as §3.4 says.
+
+### 11.1 Nodes and the tree document
+
+A **node** is a tagged object (§3.3) of one of two kinds. Members are listed in canonical order.
+
+| `$type` | Members | Meaning |
+|---|---|---|
+| `pipeline` | `children`: array of node; `id`: string | The pipeline. Its children are its steps, in evaluation order. |
+| `step` | `children`: array of node; `id`: string; `step`: step | One step. `step` is a step of §5.1, in exactly the encoding it has as an element of a pipeline document. |
+
+`children` is required on both kinds: a step's is written, and empty (`[]`). An id is a string that
+carries no meaning beyond identity; a reader MUST NOT interpret it.
+
+A **tree document** is a node that is a pipeline tree:
+
+1. its root is a `pipeline` node;
+2. every child of the root is a `step` node;
+3. a step holds no children;
+4. no two of its nodes carry one id, the root's included.
+
+A reader MUST refuse a tree document that breaks a rule above (`ill-shaped`, §10), and MUST refuse a step's
+payload exactly where it would refuse that step in a pipeline document, for the same class. An op addresses
+a node by its id, so a tree in which two nodes carry one id has no single reading.
+
+### 11.2 Ids
+
+The tree of a pipeline that has never been edited is its **lift**. Lifting the pipeline `[s₀, s₁, …]` gives
+the root the id `pipeline` and the step `sᵢ` at zero-based position `i` the id `s`, the decimal digits of
+`i` (no leading zero), `-`, and the first twelve lowercase hexadecimal digits of the SHA-256 of `sᵢ`'s
+canonical encoding (§3), the step object alone. The id is a function of the position and the step, so two
+lifts of one pipeline give one tree, and two lifts share an id only where they hold one step at one
+position. An empty pipeline lifts to `{"$type":"pipeline","children":[],"id":"pipeline"}`, the **empty
+tree**.
+
+An id an edit introduces is the editor's: this specification fixes the lift and no other minting rule.
+Every tree the ops of §11.3 produce from a lift keeps the root id `pipeline`.
+
+### 11.3 Ops and scripts
+
+An **op** is a tagged object that edits a tree. An **op script** is a JSON array of ops, applied in order;
+the empty array is a script. Members are listed in canonical order; an `id` member is a string naming a
+node by its id.
+
+| `$type` | Members | Over a pipeline tree |
+|---|---|---|
+| `insertChild` | `node`: node; `parent`: id | Append `node` as the last child of `parent`, the root: a new step at the end. |
+| `removeNode` | `target`: id | Remove the step `target`. |
+| `moveNode` | `newParent`: id; `target`: id | Move the step `target` to be the last child of `newParent`, the root. |
+| `reorderChildren` | `order`: array of id; `parent`: id | Put the steps of `parent`, the root, in `order`, which names each of them exactly once. |
+| `batch` | `ops`: array of op | Apply `ops` in order, all or nothing. A step is inserted mid-pipeline as the batch of an `insertChild` and a `reorderChildren`. |
+| `updateNode` | `node`: node | Replace the step that carries `node`'s id with `node`: a step rewritten in place. |
+
+A reader reads an op's `node` as a node of either kind, whatever its shape. Rules 1–4 of §11.1 bind the
+tree an op is applied to, not the op document: an op that would make the tree break one of them, that
+names an id the tree does not carry, that inserts an id the tree already carries, that removes the root,
+or whose `order` is not a permutation of `parent`'s children is refused by the implementation that applies
+it, which leaves the tree unchanged. Applying an op is a property of an implementation, as evaluation is
+(§1): an implementation may refuse an edit for more than this — a step that would read a column absent
+where it runs, say — and this corpus certifies the documents, not the application.
+
+The **script of a tree** is the one that builds it from the empty tree: one `insertChild` per step, in
+order, each with `parent` the root's id. It is the history a pipeline that was never edited begins with.
+
+### 11.4 Lowering, and the pipeline hash of a tree
+
+A tree **lowers** to the pipeline document whose steps are its steps' `step` members, in order. The ids are
+dropped: a pipeline carries none. Lifting a pipeline and lowering the tree gives back the pipeline, byte for
+byte.
+
+The **pipeline hash of a tree** is the pipeline hash (§7.1, `compute-pipeline-sha256-v1`) of the pipeline
+it lowers to. **Node ids are excluded from it.** Two trees that lower to one pipeline — one pipeline
+reached by two edit histories, its steps carrying different ids — have one pipeline hash, and it is the
+hash the pipeline has as a list.
+
+### 11.5 The content address
+
+The **content address** of a tree is `sha256:` followed by the 64 lowercase hexadecimal digits of the
+SHA-256 of the tree document's canonical UTF-8 bytes. **Node ids are included in it**, because it is the
+tree's identity where an op is what changes it, and an op addresses a node by its id. Two trees that lower
+to one pipeline share a pipeline hash and may differ here.
+
+The content address is not a pipeline hash. It MUST NOT be carried as one, or under the identifier
+`compute-pipeline-sha256-v1`; this version mints no identifier for it. It moves with the format version,
+as the pipeline hash does (§7.4).
+
+The pipeline of one `distinct` step lifts to this tree (the step's id is `s0-` and the first twelve digits
+of the SHA-256 of `{"$type":"distinct"}`):
+
+```
+{"$type":"pipeline","children":[{"$type":"step","children":[],"id":"s0-678e07d1d041","step":{"$type":"distinct"}}],"id":"pipeline"}
+content address  sha256:a6881b0db23c5c12dcc7ad85e71a9c6c1646c7b7d2af37dabb7fa017ff524ad5
+pipeline hash    sha256:a82d75f66b759246871af23ec87fbb425d2c136f262ecc7e601d7b61c0424436
+```
+
+The pipeline hash is §7.5's for `[{"$type":"distinct"}]`. The same step carrying the id `step-1` has the
+content address `sha256:f0e9d95db490299b8c27c59522c89e853f2139798228320f8122530b042b273f` and the same
+pipeline hash.
 
 ---
 
@@ -573,6 +695,9 @@ Ordered by how often each item is the thing that is wrong.
 7. **The canonical text of a date, an instant and a decimal** (§4.1): no trailing zero in an instant's
    fraction or a decimal's.
 8. **Mint over the bytes, refuse what has none** (§7.2).
+9. **A tree has two digests** (§11.4, §11.5): its content address over its own bytes, ids included, and
+   its pipeline hash over the pipeline it lowers to, ids excluded. Neither stands in for the other. A
+   step node writes its empty `children`.
 
 ## Appendix B — non-normative
 
@@ -580,6 +705,15 @@ Ordered by how often each item is the thing that is wrong.
 of the [`fuaran-core-compute`](https://github.com/Fuaran-Core/fuaran-core-compute) repository, whose
 codec this document was written from, and whose suite certifies against this corpus as a build input.
 Its function `Pipeline.hash` implements §7.1.
+
+**The tree form there.** The `Fuaran.Compute.PipelineTree` package of the same repository implements
+§11, and its suite's pipeline-tree law cases are the source of the `tree` family's trees, ops and
+scripts. `PipelineTree.lift` and `lower` are §11.2 and §11.4; `PipelineTree.contentAddress` answers the
+64 digits of §11.5 without the `sha256:` prefix, and `PipelineTree.pipelineHash` the pipeline hash's
+digits likewise. An id an edit introduces there is the first of `step-1`, `step-2`, … that the tree does
+not carry. Its `apply` also refuses an edit after which a step reads a column the static schema walk shows
+absent where the step runs, which is the kind of refusal §11.3 leaves to an implementation; its law
+corpus, not this one, certifies the application of ops.
 
 **Lenient spellings that implementation reads.** It also reads spellings this document does not
 define, for documents written by hand or by a model: `avg` for `mean`; `cumSum` for `cumulSum`; an

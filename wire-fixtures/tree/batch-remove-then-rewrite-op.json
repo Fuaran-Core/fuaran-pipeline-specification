@@ -1,0 +1,1 @@
+{"$type":"batch","ops":[{"$type":"removeNode","target":"s1-bcaeab054686"},{"$type":"updateNode","node":{"$type":"step","children":[],"id":"s0-cf80f4cab45d","step":{"$type":"derive","expr":{"$type":"col","name":"x"},"name":"w"}}}]}
