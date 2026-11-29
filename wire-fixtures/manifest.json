@@ -628,6 +628,16 @@
       "description": "The wire-surface harness's document for ColExpr.Interpolate: the shortest pipeline reaching that case, every optional member present."
     },
     {
+      "id": "expr/interpolate-param",
+      "family": "expr",
+      "kind": "hash",
+      "file": "expr/interpolate-param.json",
+      "sha256": "8fa33b18ec237149961c643817ed6dddb1a9d3e8443d6a5839d6a67a25ce3c5a",
+      "digest": "sha256:8fa33b18ec237149961c643817ed6dddb1a9d3e8443d6a5839d6a67a25ce3c5a",
+      "case": "ColExpr.InterpolateParam",
+      "description": "The wire-surface harness's document for ColExpr.InterpolateParam: the shortest pipeline reaching that case, every optional member present."
+    },
+    {
       "id": "expr/is-null",
       "family": "expr",
       "kind": "hash",
