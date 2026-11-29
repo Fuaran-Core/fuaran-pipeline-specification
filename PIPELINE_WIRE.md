@@ -309,7 +309,7 @@ canonical order.
 | `convert` | `expr`: expr; `unit`: unit text (§4.3) | The value in another unit of the same dimension. |
 | `arg` | `name`: string | A `define` parameter, inside its body. |
 | `invoke` | `args`: array of expr; `name`: string | A call of a function a `define` step names. |
-| `interpolate` | `expr`: expr; `kind`: `linear` \| `step` \| `monotoneCubic`; `outside`: `clamp` \| `null`; and exactly one of `knots`: array of `[x, y]`, or `param`: string | A curve through the knots, each a two-element array of reals, in the given order; or through the knots a list-valued parameter holds, the reals `x0, y0, x1, y1, ...` two to a knot. `param` is a late member (§8): a document that carries `knots` keeps exactly its bytes. |
+| `interpolate` | `expr`: expr; `kind`: `linear` \| `step` \| `monotoneCubic`; `outside`: `clamp` \| `null`; and exactly one of `knots`: array of `[x, y]`, or `param`: string; with `param` only, `value`: array of cell | A curve through the knots, each a two-element array of reals, in the given order; or through the knots a list-valued parameter holds, the reals `x0, y0, x1, y1, ...` two to a knot. `value` is the list the parameter is bound to, written only when that list is no such sequence (an odd count, or a cell that is no number), so the document states the binding an evaluator refuses as the wrong shape. `param` and `value` are late members (§8): a document that carries `knots`, or `param` alone, keeps exactly its bytes. |
 
 ### 5.3 Registries
 

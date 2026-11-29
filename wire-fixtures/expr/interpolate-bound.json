@@ -1,0 +1,1 @@
+[{"$type":"filter","pred":{"$type":"interpolate","expr":{"$type":"col","name":"s"},"kind":"linear","outside":"clamp","param":"s","value":[{"$type":"Int","value":1}]}}]

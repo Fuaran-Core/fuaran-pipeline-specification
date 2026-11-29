@@ -739,6 +739,12 @@
             },
             "param": {
               "type": "string"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/cell"
+              }
             }
           }
         }
