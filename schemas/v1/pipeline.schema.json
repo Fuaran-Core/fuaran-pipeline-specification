@@ -705,6 +705,42 @@
               ]
             }
           }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "expr",
+            "kind",
+            "outside",
+            "param"
+          ],
+          "properties": {
+            "$type": {
+              "const": "interpolate"
+            },
+            "expr": {
+              "$ref": "#/$defs/expr"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "linear",
+                "step",
+                "monotoneCubic"
+              ]
+            },
+            "outside": {
+              "type": "string",
+              "enum": [
+                "clamp",
+                "null"
+              ]
+            },
+            "param": {
+              "type": "string"
+            }
+          }
         }
       ]
     },
