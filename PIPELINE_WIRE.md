@@ -251,10 +251,10 @@ canonical order.
 | `filter` | `pred`: expr | Keep the rows where `pred` is true. |
 | `project` | `columns`: array of pair | Keep and rename columns: `a` is the source column, `b` its output name, in output order. |
 | `derive` | `expr`: expr; `name`: string | A computed column `name`, replacing a column of that name. |
-| `groupBy` | `aggs`: array of agg; `keys`: names | One row per group of `keys`, with the aggregates. An **agg** is `{"fn":<aggregate>,"name":<string>,"of":<string>}`: output column `name`, the aggregate `fn` of column `of`. |
+| `groupBy` | `aggs`: array of agg; `keys`: names | One row per group of `keys`, with the aggregates. An **agg** is `{"fn":<aggregate>,"name":<string>,"of":<string>,"weight":<string>?}`: output column `name`, the aggregate `fn` of column `of`. `weight`, *optional*, is the column of weights a **weighted aggregate** reads beside `of`: `weightedSum`, `weightedMean`, `weightedVariance` and `effectiveN`, and no other. It is written exactly when the agg names one, and it is a late member (§8): an agg without it keeps exactly its bytes. A reader reads the member as written; that a weighted aggregate names a weight, and no other names one, is the evaluator's check (an evaluator refuses the step), not the reader's. |
 | `join` | `how`: join kind; `on`: array of pair; `source`: source | Join the source: `a` is a column of the pipeline's table, `b` of the source. |
 | `window` | `as`: string; `fn`: window function; `n`: integer, *optional*; `of`: string; `orderBy`: array of order key; `partitionBy`: names | A window column `as`, the function `fn` over `of`, per partition, in the frame order. `n` is the bucket count, written exactly when `fn` is `ntile`, and required then. An **order key** is `{"column":<string>,"dir":<direction>}`. |
-| `pivot` | `agg`: aggregate; `index`: names; `on`: string; `values`: string | Long to wide: one column per value of `on`, the aggregate of `values`, per `index`. |
+| `pivot` | `agg`: aggregate; `index`: names; `on`: string; `values`: string | Long to wide: one column per value of `on`, the aggregate of `values`, per `index`. A pivot carries no weight column, so an evaluator refuses a weighted aggregate here; a reader reads the token. |
 | `unpivot` | `idVars`: names; `valueVars`: names | Wide to long: melt `valueVars` into variable/value rows, keeping `idVars`. |
 | `sort` | `by`: array of sort key | Order the rows. A **sort key** is `{"column":slot<string>,"dir":<direction>}`. |
 | `distinct` | *(none)* | Drop repeated rows. |
@@ -320,7 +320,7 @@ Each token below is a string. A reader MUST refuse a token outside its registry 
 | step kind (§5.1) | `filter` `project` `derive` `groupBy` `join` `window` `pivot` `unpivot` `sort` `distinct` `limit` `union` `intersect` `except` `define` `fit` `predict` `kmeans` `bootstrap` |
 | expression kind (§5.2) | `col` `lit` `param` `binary` `not` `coalesce` `case` `cast` `apply` `in` `isNull` `now` `quotient` `rounded` `convert` `arg` `invoke` `interpolate` |
 | cell kind (§4.1) | `Null` `Int` `Float` `Bool` `Str` `Date` `Timestamp` `Decimal` |
-| aggregate | `sum` `mean` `min` `max` `count` `median` `stddev` `first` `last` `countDistinct` |
+| aggregate | `sum` `mean` `min` `max` `count` `median` `stddev` `first` `last` `countDistinct` `weightedSum` `weightedMean` `weightedVariance` `effectiveN` |
 | join kind | `inner` `left` `right` `outer` `semi` `anti` |
 | window function | `rowNumber` `rank` `lag` `lead` `cumulSum` `rollingMean` `denseRank` `competitionRank` `ntile` `cumulMax` `cumulMin` `rollingSum` |
 | direction | `asc` `desc` |

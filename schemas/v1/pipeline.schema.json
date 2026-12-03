@@ -854,10 +854,17 @@
             "stddev",
             "first",
             "last",
-            "countDistinct"
+            "countDistinct",
+            "weightedSum",
+            "weightedMean",
+            "weightedVariance",
+            "effectiveN"
           ]
         },
         "of": {
+          "type": "string"
+        },
+        "weight": {
           "type": "string"
         }
       }
@@ -1194,7 +1201,11 @@
                 "stddev",
                 "first",
                 "last",
-                "countDistinct"
+                "countDistinct",
+                "weightedSum",
+                "weightedMean",
+                "weightedVariance",
+                "effectiveN"
               ]
             }
           }

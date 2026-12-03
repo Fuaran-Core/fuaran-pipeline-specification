@@ -128,3 +128,22 @@ identifier yet; the text says what it is and that it is not a pipeline hash, and
 additive when something needs one. (c) *Fixing how an edit mints an id.* Only the lift's rule is
 fixed (§11.2), because two lifts of one pipeline must give one tree; an id an edit introduces is the
 editor's, and the content address records whatever it chose.
+
+## 2026-12-03 — D10: a weighted aggregate names its weight column in a late `weight` member, and whether the two agree is the evaluator's check
+
+**Chosen.** The aggregate registry gains four tokens, `weightedSum`, `weightedMean`, `weightedVariance`
+and `effectiveN`, each reading two columns: the values (`of`) and their weights. An agg names the second
+in a late member, `weight` (§5.1, §8), written only when it names one, so every agg written before keeps
+its bytes and its hash, and neither the format version nor the minting identifier moves. A reader reads
+`weight` as written; that a weighted aggregate names a weight, and that no other does, is refused by an
+evaluator when it plans the step, as is a weighted aggregate in a `pivot`, which carries no weight column.
+
+The corpus's per-case documents carry `weight` only for the four. The first implementation's builder
+fills every optional member, and left alone it would have written a weight beside `sum`: a document an
+evaluator refuses, and a new byte in every unweighted aggregate's vector for a member that aggregate
+does not carry.
+
+**Declined.** *A reader rule on the model of `ntile`'s `n`* (§5.1, refused by the checker). The first
+implementation's reader reads what was written and its evaluator refuses the disagreement, naming the
+aggregate; a reader rule would make the same document unreadable instead, so an implementation could
+not load a stored pipeline to say what is wrong with it.

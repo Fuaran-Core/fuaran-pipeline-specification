@@ -1,0 +1,1 @@
+[{"$type":"groupBy","aggs":[{"fn":"weightedVariance","name":"s","of":"s","weight":"s"}],"keys":["s"]}]

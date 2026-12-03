@@ -1078,6 +1078,16 @@
       "description": "The wire-surface harness's document for AggFn.CountDistinct: the shortest pipeline reaching that case, every optional member present."
     },
     {
+      "id": "token/aggfn-effective-n",
+      "family": "token",
+      "kind": "hash",
+      "file": "token/aggfn-effective-n.json",
+      "sha256": "a83064633e1a2469f73d58b8076e3d585405abffdcf6f5bcfd1d42e456e88737",
+      "digest": "sha256:a83064633e1a2469f73d58b8076e3d585405abffdcf6f5bcfd1d42e456e88737",
+      "case": "AggFn.EffectiveN",
+      "description": "The wire-surface harness's document for AggFn.EffectiveN: the shortest pipeline reaching that case, every optional member present."
+    },
+    {
       "id": "token/aggfn-first",
       "family": "token",
       "kind": "hash",
@@ -1156,6 +1166,36 @@
       "digest": "sha256:05b7c7001feb50291d3c5e9579f953d4d506910e2433241a87984184a488dd05",
       "case": "AggFn.Sum",
       "description": "The wire-surface harness's document for AggFn.Sum: the shortest pipeline reaching that case, every optional member present."
+    },
+    {
+      "id": "token/aggfn-weighted-mean",
+      "family": "token",
+      "kind": "hash",
+      "file": "token/aggfn-weighted-mean.json",
+      "sha256": "2a986ea82d17c5c54ca2356ddcb1af9bc94db36ab4002ba57ed5d248bf647a4e",
+      "digest": "sha256:2a986ea82d17c5c54ca2356ddcb1af9bc94db36ab4002ba57ed5d248bf647a4e",
+      "case": "AggFn.WeightedMean",
+      "description": "The wire-surface harness's document for AggFn.WeightedMean: the shortest pipeline reaching that case, every optional member present."
+    },
+    {
+      "id": "token/aggfn-weighted-sum",
+      "family": "token",
+      "kind": "hash",
+      "file": "token/aggfn-weighted-sum.json",
+      "sha256": "2b24c675759431eb4260fbf272512fe680a422d70a4c271e0fa5f4c60bbcc730",
+      "digest": "sha256:2b24c675759431eb4260fbf272512fe680a422d70a4c271e0fa5f4c60bbcc730",
+      "case": "AggFn.WeightedSum",
+      "description": "The wire-surface harness's document for AggFn.WeightedSum: the shortest pipeline reaching that case, every optional member present."
+    },
+    {
+      "id": "token/aggfn-weighted-variance",
+      "family": "token",
+      "kind": "hash",
+      "file": "token/aggfn-weighted-variance.json",
+      "sha256": "329b6266060e478f4189408c62b4f48835161fcd80ad6dadce4545679dadd68f",
+      "digest": "sha256:329b6266060e478f4189408c62b4f48835161fcd80ad6dadce4545679dadd68f",
+      "case": "AggFn.WeightedVariance",
+      "description": "The wire-surface harness's document for AggFn.WeightedVariance: the shortest pipeline reaching that case, every optional member present."
     },
     {
       "id": "token/binop-add",
