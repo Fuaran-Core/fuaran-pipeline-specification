@@ -37,7 +37,9 @@ This document states:
 It does **not** state what a step computes beyond what its members mean. Evaluation semantics —
 null handling, coercion, ordering, the pinned arithmetic — are a property of an evaluator and are
 certified by an evaluator's own law corpus, not by this document. Two documents with the same bytes
-are the same pipeline; whether two evaluators answer it the same way is a separate claim.
+are the same pipeline; whether two evaluators answer it the same way is a separate claim. The one
+exception is the **calendar meanings** of §5.2 — which day an instant falls on, and what `dateTrunc`
+answers — stated because without them a date-valued result has no single reading.
 
 **Not specified in this version.** Three step and expression kinds are planned and are absent here:
 a **sequence** of pipelines run as one step, a reference to a **host** function registered outside
@@ -311,6 +313,28 @@ canonical order.
 | `invoke` | `args`: array of expr; `name`: string | A call of a function a `define` step names. |
 | `interpolate` | `expr`: expr; `kind`: `linear` \| `step` \| `monotoneCubic`; `outside`: `clamp` \| `null`; and exactly one of `knots`: array of `[x, y]`, or `param`: string; with `param` only, `value`: array of cell | A curve through the knots, each a two-element array of reals, in the given order; or through the knots a list-valued parameter holds, the reals `x0, y0, x1, y1, ...` two to a knot. `value` is the list the parameter is bound to, written only when that list is no such sequence (an odd count, or a cell that is no number), so the document states the binding an evaluator refuses as the wrong shape. `param` and `value` are late members (§8): a document that carries `knots`, or `param` alone, keeps exactly its bytes. |
 
+**Calendar meanings.** A day has one reading only when the document says which clock it is read on, so
+two meanings are stated here, normatively, as the exception §1 names. The calendar is the proleptic
+Gregorian calendar of §4.1.
+
+- **`cast` to `date` from an instant.** For every instant type — `timestamp`, `timestamp_ms`,
+  `timestamp_us` and `timestamp_ns` — the result is the **UTC calendar day** that contains the instant:
+  the instant's count of units since `1970-01-01T00:00:00Z`, divided by the units in a day and rounded
+  toward negative infinity, as a day count from `1970-01-01`. An instant before the epoch therefore
+  falls on the day it is in (`1969-12-31T23:59:59Z` is `1969-12-31`), and no time zone or offset is
+  applied. A null input gives null.
+- **`dateTrunc`.** An `apply` of `dateTrunc` takes two arguments, `(unit, expr)`, in that order. `unit`
+  is a string, one of `year`, `quarter`, `month`, `week` and `day`, compared byte for byte. `expr` is a
+  date, or an instant of any resolution, which is first read as its UTC calendar day by the rule above.
+  The result is always a **date**: the first day of the unit that contains that day — `year` the
+  1 January of its year; `quarter` the 1 January, 1 April, 1 July or 1 October on or before it; `month`
+  the first of its month; `week` the **Monday** on or before it (the ISO 8601 week start: a Monday is
+  its own week's start, a Sunday the start six days earlier), never a week of the year; `day` the day
+  itself. When `expr` is null the result is null, whatever `unit` is. A `unit` outside the five, a
+  null or non-string `unit` with a non-null `expr`, or an `expr` that is neither a date nor an instant
+  is an **evaluation error**, as `datePart`'s part is: the document is read, and an evaluator refuses
+  to compute it (§10 names no class for it).
+
 ### 5.3 Registries
 
 Each token below is a string. A reader MUST refuse a token outside its registry (`unknown-tag`).
@@ -325,7 +349,7 @@ Each token below is a string. A reader MUST refuse a token outside its registry 
 | window function | `rowNumber` `rank` `lag` `lead` `cumulSum` `rollingMean` `denseRank` `competitionRank` `ntile` `cumulMax` `cumulMin` `rollingSum` |
 | direction | `asc` `desc` |
 | binary operator | `add` `sub` `mul` `div` `mod` `eq` `ne` `lt` `le` `gt` `ge` `and` `or` `contains` `startsWith` `endsWith` |
-| scalar function | `abs` `round` `floor` `ceil` `length` `lower` `upper` `substr` `datePart` `concat` `trim` `replace` `dateDiffDays` `sqrt` `least` `greatest` `indexOf` `pow` `exp` `ln` `log10` |
+| scalar function | `abs` `round` `floor` `ceil` `length` `lower` `upper` `substr` `datePart` `concat` `trim` `replace` `dateDiffDays` `sqrt` `least` `greatest` `indexOf` `pow` `exp` `ln` `log10` `dateTrunc` |
 | rounding mode | `half-even` `half-up` `half-down` `up` `down` `ceiling` `floor` |
 | fit family | `gaussian` `poisson` `gamma` `tweedie` `quasiPoisson` `binomial` `quasiBinomial` `inverseGaussian` `negativeBinomial` |
 | fit link | `identity` `log` `logit` `probit` `cloglog` `inverse` `inverseSquare` `sqrt` |

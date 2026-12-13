@@ -479,7 +479,8 @@
                 "pow",
                 "exp",
                 "ln",
-                "log10"
+                "log10",
+                "dateTrunc"
               ]
             },
             "args": {
