@@ -2098,6 +2098,16 @@
       "description": "The wire-surface harness's document for ScalarFn.DatePart: the shortest pipeline reaching that case, every optional member present."
     },
     {
+      "id": "token/scalarfn-date-trunc",
+      "family": "token",
+      "kind": "hash",
+      "file": "token/scalarfn-date-trunc.json",
+      "sha256": "af8a648754e9be72d188ed46cc227f406d8f5ba116d2765171acf0bdda4ff2e7",
+      "digest": "sha256:af8a648754e9be72d188ed46cc227f406d8f5ba116d2765171acf0bdda4ff2e7",
+      "case": "ScalarFn.DateTrunc",
+      "description": "The wire-surface harness's document for ScalarFn.DateTrunc: the shortest pipeline reaching that case, every optional member present."
+    },
+    {
       "id": "token/scalarfn-exp",
       "family": "token",
       "kind": "hash",
