@@ -86,10 +86,11 @@ same bytes, so a digest over those bytes is a stable identity (§7). The rules b
 6. **32-bit integers** are written as JSON integer tokens: decimal digits with no leading zero, a `-`
    for a negative value, no `+`, no fraction and no exponent (`0`, `42`, `-2147483648`). Every
    integer member of this version is a signed 32-bit integer unless §5 says otherwise.
-7. **64-bit integers** — the one 64-bit member is a seed (§5.1) — are written as a JSON **string** of
-   their decimal digits: an optional `-`, no leading zero, no `+`, and zero written `"0"`, never `"-0"`
-   (`"9007199254740993"`, `"-42"`). A 64-bit integer is not exactly representable as a double, and a
-   reader whose numbers are doubles would round it silently.
+7. **64-bit integers** — a seed (§5.1) and the value of an `Int64` cell (§4.1) — are written as a JSON
+   **string** of their decimal digits: an optional `-`, no leading zero, no `+`, and zero written `"0"`,
+   never `"-0"` (`"9007199254740993"`, `"-42"`), from `"-9223372036854775808"` to
+   `"9223372036854775807"`; a reader reads no other spelling (§4.1, §10). A 64-bit integer is not
+   exactly representable as a double, and a reader whose numbers are doubles would round it silently.
 8. **Real numbers** (IEEE-754 binary64) are written in the **canonical float layout**:
    - the digits are the **shortest** decimal digit sequence that reads back as the same double;
    - let `e` be the base-10 exponent of the first significant digit (`x = d₀.d₁d₂… × 10ᵉ`). Where
@@ -119,7 +120,7 @@ there are no others.
 | # | JCS | Here | Why |
 |---|---|---|---|
 | 1 | Numbers in the ECMAScript `Number::toString` layout: lowercase `e`, the exponent unpadded (`1e-7`, `1e+21`), fixed-point for `1e-6 ≤ \|x\| < 1e21`. | The canonical float layout of §3.1 rule 8: uppercase `E`, a signed exponent of at least two digits (`1E-07`, `1E+21`), fixed-point for `-4 ≤ e ≤ 16`. The **digits** are the same shortest round-trip digits. | The layout is the one this family's other wires already pin, so one value has one spelling across them. An implementation that uses an ECMAScript serialiser MUST re-lay the digits (Appendix A). |
-| 2 | Every number a double. | 32-bit integers as integer tokens; the 64-bit seed as a string (§3.1 rules 6–7). | A seed past `2⁵³` is not a double. |
+| 2 | Every number a double. | 32-bit integers as integer tokens; 64-bit integers, the seed and the `Int64` cell, as strings (§3.1 rules 6–7). | A 64-bit integer past `2⁵³` is not a double. |
 | 3 | Control characters as the short escapes `\b`, `\t`, `\n`, `\f`, `\r` where they exist. | Every control character as `\u00xx`, lowercase (§3.1 rule 5). | One spelling per character, with no table of exceptions. |
 | 4 | Says nothing about absent members. | Omitted, never `null` (§3.1 rule 4). | A reader that told absent from null could not be written against emitters that disagreed about which to write. |
 
@@ -173,12 +174,18 @@ A **cell** is one scalar value: a literal in an expression (`lit`), or a functio
 | `Date` | a string | `YYYY-MM-DD`: a day of the proleptic Gregorian calendar, year `0000`–`9999`. |
 | `Timestamp` | a string | `YYYY-MM-DDThh:mm:ssZ`, or with a fraction of one to nine digits and **no trailing zero**, `YYYY-MM-DDThh:mm:ss.FZ`: a UTC instant, seconds `00`–`59`. One instant has one text. |
 | `Decimal` | a string | An exact decimal: an optional `-`, the integer digits with no leading zero, and a `.` with fraction digits only when the fraction is non-zero, with no trailing zero — `0`, `12`, `-3.5`, `0.05`. No exponent, no `+`, no separators, and zero is `0`. |
+| `Int64` | a string | A signed 64-bit integer, §3.1 rule 7: `-?(0\|[1-9][0-9]*)`, in range — `"0"`, `"-42"`, `"9007199254740993"`. |
 
 A reader MUST refuse a `Date` or `Timestamp` whose value is not its canonical text (`invalid-value`).
 A reader MUST read a `Decimal` value that is a string of decimal digits with an optional `-` and an
 optional `.` followed by digits (`012.50`, `-0.0`), and MUST read an integer token as the decimal of
 that value; it reads the number named and re-encodes its canonical text. Any other `Decimal` value is
 refused (`invalid-value`).
+
+A reader MUST read an `Int64` value only in its canonical text, as it reads a date: a string that is not
+the text or lies outside the signed 64-bit range is refused (`invalid-value`), and a JSON number, even
+one a 32-bit `Int` would carry, is refused (`wrong-type`). An `Int` and an `Int64` of one value are two
+cells: `Int` stays a 32-bit integer token, and neither is read as the other.
 
 ### 4.2 Parameter slots
 
@@ -214,9 +221,13 @@ the grammar does not parse, or that names a unit outside the vocabulary, is refu
 ### 4.4 Column types
 
 A column's type is one of these tags, written as a string: `int`, `float`, `bool`, `string`, `date`,
-`timestamp`, `decimal`, `timestamp_ms`, `timestamp_us`, `timestamp_ns` (the last three are instants
-held at millisecond, microsecond and nanosecond resolution; `timestamp` is seconds). The tags are a
-`cast` expression's target (§5.2) and an embedded source's field types (§4.5).
+`timestamp`, `decimal`, `timestamp_ms`, `timestamp_us`, `timestamp_ns`, `int64` (`timestamp_ms`,
+`timestamp_us` and `timestamp_ns` are instants held at millisecond, microsecond and nanosecond
+resolution, and `timestamp` is seconds; `int` is a signed 32-bit integer and `int64` a signed 64-bit
+one). The tags are a `cast` expression's target (§5.2) and an embedded source's field types (§4.5).
+An `int64` column's cells are `Int64` cells (§4.1). In an embedded source its values are those of the
+column package's encoding, which §4.5 cites; where the cited text does not yet state an `int64`
+column, the column package is the authority for it.
 
 ### 4.5 Sources
 
@@ -343,7 +354,7 @@ Each token below is a string. A reader MUST refuse a token outside its registry 
 |---|---|
 | step kind (§5.1) | `filter` `project` `derive` `groupBy` `join` `window` `pivot` `unpivot` `sort` `distinct` `limit` `union` `intersect` `except` `define` `fit` `predict` `kmeans` `bootstrap` |
 | expression kind (§5.2) | `col` `lit` `param` `binary` `not` `coalesce` `case` `cast` `apply` `in` `isNull` `now` `quotient` `rounded` `convert` `arg` `invoke` `interpolate` |
-| cell kind (§4.1) | `Null` `Int` `Float` `Bool` `Str` `Date` `Timestamp` `Decimal` |
+| cell kind (§4.1) | `Null` `Int` `Float` `Bool` `Str` `Date` `Timestamp` `Decimal` `Int64` |
 | aggregate | `sum` `mean` `min` `max` `count` `median` `stddev` `first` `last` `countDistinct` `weightedSum` `weightedMean` `weightedVariance` `effectiveN` |
 | join kind | `inner` `left` `right` `outer` `semi` `anti` |
 | window function | `rowNumber` `rank` `lag` `lead` `cumulSum` `rollingMean` `denseRank` `competitionRank` `ntile` `cumulMax` `cumulMin` `rollingSum` |
@@ -465,7 +476,8 @@ sha256:fd06acbf7e635964c1fe6f3f74185dd1f8f2dedf97d43e075739ee5326cc0a8d
 
 The corpus's `pipeline/float-layout` vector carries one real at each boundary of §3.1 rule 8
 (`0.0001`, `1E-05`, `10000000000000000`, `1E+17`, the subnormal `5E-324`, the largest finite double),
-and `pipeline/kmeans-bootstrap` a seed past `2⁵³` and a negative seed as strings.
+and `pipeline/kmeans-bootstrap` a seed past `2⁵³` and a negative seed as strings;
+`pipeline/int64-key-compare` compares a column cast to `int64` with an `Int64` literal past `2⁵³`.
 
 ## 8. Versioning
 
@@ -580,9 +592,9 @@ class each must be refused for.
 | `null-member` | carries `null` anywhere (§3.1 rule 4). |
 | `repeated-member` | names one member twice in one object (§3.1 rule 12). |
 | `missing-member` | lacks a required member, `$type` included. |
-| `wrong-type` | carries a member whose JSON type is not the member's: a string where a number is required, a number outside a 32-bit integer's range or with a fraction where an integer is required, a seed as a number, a quoted non-finite token where a real is required, a `$param` that is not a string, a node's or an op's id that is not a string, a `children`, `order` or `ops` that is not an array. |
+| `wrong-type` | carries a member whose JSON type is not the member's: a string where a number is required, a number outside a 32-bit integer's range or with a fraction where an integer is required, a seed or an `Int64` cell's value as a number, a quoted non-finite token where a real is required, a `$param` that is not a string, a node's or an op's id that is not a string, a `children`, `order` or `ops` that is not an array. |
 | `unknown-tag` | carries a `$type`, or a registry token (§5.3), that this version does not define. |
-| `invalid-value` | carries a member of the right type whose value is not one: a date, instant, decimal or seed text that is not its type's, a unit text that is not one, a family and link that are not an admitted pair. |
+| `invalid-value` | carries a member of the right type whose value is not one: a date, instant or decimal text that is not its type's, a seed or `Int64` text that is not its canonical text or lies outside the signed 64-bit range, a unit text that is not one, a family and link that are not an admitted pair. |
 | `ill-shaped` | is a node, and not a pipeline tree (§11.1): its root is not the pipeline, a child of the root is not a step, a step holds a child, or two of its nodes carry one id. |
 
 A document of the tree form (§11) is refused for these classes as a pipeline document is: `not-a-pipeline`
@@ -712,8 +724,9 @@ Ordered by how often each item is the thing that is wrong.
    `1e16` is `10000000000000000`.
 3. **Control characters as `\u00xx`, lowercase** (§3.1 rule 5), never `\n` or `\t`; `/` unescaped.
 4. **Absent means omitted** (§3.1 rule 4), and a reader refuses `null`.
-5. **The seed as a string** (§3.1 rule 7), unsigned when non-negative — unlike a signed 64-bit integer
-   elsewhere in this family, which carries an explicit `+`.
+5. **The seed and the `Int64` cell as strings** (§3.1 rule 7), unsigned when non-negative — unlike a
+   signed 64-bit integer elsewhere in this family, which carries an explicit `+` — and never a JSON
+   number, which a reader refuses.
 6. **A `window` step's `n` only with `ntile`; a fit's `power` only with `tweedie`, `theta` only with
    `negativeBinomial`, `stdErrors` never `classical`.**
 7. **The canonical text of a date, an instant and a decimal** (§4.1): no trailing zero in an instant's

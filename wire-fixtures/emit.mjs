@@ -21,7 +21,9 @@
 // One number rule serves every number in a pipeline: the canonical float
 // layout of §3.1 rule 8. Every integer member is a signed 32-bit integer, and
 // over that range the float layout and the integer layout of rule 6 write the
-// same text, so a parser that reads every number as a double loses nothing.
+// same text, so a parser that reads every number as a double loses nothing. A
+// 64-bit integer — a seed, an `Int64` cell — is a string (rule 7), and never
+// reaches the number rule.
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";

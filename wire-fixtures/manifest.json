@@ -124,6 +124,15 @@
       "description": "A declared pipeline (`group-by-every-aggregate`): see the specification's worked examples."
     },
     {
+      "id": "pipeline/int64-key-compare",
+      "family": "pipeline",
+      "kind": "hash",
+      "file": "pipeline/int64-key-compare.json",
+      "sha256": "85ca612f5bf16ea6c38cdb0aae0890243ef60f9e3a9b3af84b44c69670106c7e",
+      "digest": "sha256:85ca612f5bf16ea6c38cdb0aae0890243ef60f9e3a9b3af84b44c69670106c7e",
+      "description": "A 64-bit integer column compared with a 64-bit literal past 2^53: the column `key` cast to `int64`, kept where it is at least `9007199254740993`, a value no double holds."
+    },
+    {
       "id": "pipeline/join-union-intersect-except",
       "family": "pipeline",
       "kind": "hash",
@@ -818,6 +827,43 @@
       "description": "The wire-surface harness's document for Cell.Int: the shortest pipeline reaching that case, every optional member present."
     },
     {
+      "id": "cell/int64",
+      "family": "cell",
+      "kind": "hash",
+      "file": "cell/int64.json",
+      "sha256": "32148cdec5966cba2ab1979ef41894e3ce09082b122fa86bb692b61a9e2898d6",
+      "digest": "sha256:32148cdec5966cba2ab1979ef41894e3ce09082b122fa86bb692b61a9e2898d6",
+      "case": "Cell.Int64",
+      "description": "The wire-surface harness's document for Cell.Int64: the shortest pipeline reaching that case, every optional member present."
+    },
+    {
+      "id": "cell/int64-max",
+      "family": "cell",
+      "kind": "hash",
+      "file": "cell/int64-max.json",
+      "sha256": "e1f49951ca4ca7c63523a618ce37a6eaf3883a622e37d1c75a4b52a90e8a3441",
+      "digest": "sha256:e1f49951ca4ca7c63523a618ce37a6eaf3883a622e37d1c75a4b52a90e8a3441",
+      "description": "The largest 64-bit integer cell, `9223372036854775807`, as its decimal digits in a string."
+    },
+    {
+      "id": "cell/int64-min",
+      "family": "cell",
+      "kind": "hash",
+      "file": "cell/int64-min.json",
+      "sha256": "6b6e47c481f8ba806c362e97559168d6425dc39b3904e1e4ef374ece8436d7e0",
+      "digest": "sha256:6b6e47c481f8ba806c362e97559168d6425dc39b3904e1e4ef374ece8436d7e0",
+      "description": "The smallest 64-bit integer cell, `-9223372036854775808`, as its decimal digits in a string."
+    },
+    {
+      "id": "cell/int64-past-double",
+      "family": "cell",
+      "kind": "hash",
+      "file": "cell/int64-past-double.json",
+      "sha256": "2b1bf3006a0ee57d50db2a4fa2bd8717194c5561801c992ab271cda87f5f3744",
+      "digest": "sha256:2b1bf3006a0ee57d50db2a4fa2bd8717194c5561801c992ab271cda87f5f3744",
+      "description": "A 64-bit integer cell one past 2^53, `9007199254740993`: the first integer a double cannot hold, which a string carries exactly."
+    },
+    {
       "id": "cell/null",
       "family": "cell",
       "kind": "hash",
@@ -856,6 +902,66 @@
       "reject": "invalid-value",
       "detect": "schema",
       "description": "A `Decimal` cell whose value carries an exponent."
+    },
+    {
+      "id": "cell/reject-int64-fraction",
+      "family": "cell",
+      "kind": "reject",
+      "file": "cell/reject-int64-fraction.json",
+      "sha256": "e6c30acf92ea26bd79c432dea8ac09f6fcd39a109e2ab67a02aa67c765e717d8",
+      "reject": "invalid-value",
+      "detect": "schema",
+      "description": "A 64-bit integer cell whose text carries a fraction. Its text is digits with an optional `-`, and nothing else."
+    },
+    {
+      "id": "cell/reject-int64-leading-zero",
+      "family": "cell",
+      "kind": "reject",
+      "file": "cell/reject-int64-leading-zero.json",
+      "sha256": "9d90050dbfcb9b156d8666f27e6e08e526319db2857e6931769db33a52d76e17",
+      "reject": "invalid-value",
+      "detect": "schema",
+      "description": "A 64-bit integer cell whose digits carry a leading zero: one integer has one text."
+    },
+    {
+      "id": "cell/reject-int64-negative-zero",
+      "family": "cell",
+      "kind": "reject",
+      "file": "cell/reject-int64-negative-zero.json",
+      "sha256": "dc5ad1af9945a25a2896f43b1747fcdca5c4cfdd40c2a634ee22262209e6586b",
+      "reject": "invalid-value",
+      "detect": "schema",
+      "description": "A 64-bit integer cell written `-0`. Zero is written `0`."
+    },
+    {
+      "id": "cell/reject-int64-number",
+      "family": "cell",
+      "kind": "reject",
+      "file": "cell/reject-int64-number.json",
+      "sha256": "ae19bed4836f5a9b6bbd6480587b6caacb5825e0bba0e3d783662d9406d1e3b5",
+      "reject": "wrong-type",
+      "detect": "schema",
+      "description": "A 64-bit integer cell whose value is a JSON number. It travels as its decimal digits in a string: a reader whose numbers are doubles would read this one as 9007199254740992."
+    },
+    {
+      "id": "cell/reject-int64-out-of-range",
+      "family": "cell",
+      "kind": "reject",
+      "file": "cell/reject-int64-out-of-range.json",
+      "sha256": "bf0a9750b048988e00083da198dcec5039f43d47f7b996915062143a1fb52101",
+      "reject": "invalid-value",
+      "detect": "rule",
+      "description": "A 64-bit integer cell one past the signed 64-bit range."
+    },
+    {
+      "id": "cell/reject-int64-plus-sign",
+      "family": "cell",
+      "kind": "reject",
+      "file": "cell/reject-int64-plus-sign.json",
+      "sha256": "3d87d013b2fdad8cd38dc617f69c426a38db6006b1197ff06c22ec9cbc427a03",
+      "reject": "invalid-value",
+      "detect": "schema",
+      "description": "A 64-bit integer cell whose text carries a `+`. A non-negative value is written unsigned."
     },
     {
       "id": "cell/reject-non-finite",
@@ -1426,6 +1532,16 @@
       "digest": "sha256:e0fd55199b67b4cb71b77549eb0a3835aa7b7ed94e8a42cd7ce068d178d8cdbc",
       "case": "ColExpr.Cast",
       "description": "A `cast` to the column type `int`, by its tag."
+    },
+    {
+      "id": "token/cast-type-int64",
+      "family": "token",
+      "kind": "hash",
+      "file": "token/cast-type-int64.json",
+      "sha256": "552f8f6261fe26815abf67f2b8c733dc88bacec8bbfc1cfd222632853ab77fa7",
+      "digest": "sha256:552f8f6261fe26815abf67f2b8c733dc88bacec8bbfc1cfd222632853ab77fa7",
+      "case": "ColExpr.Cast",
+      "description": "A `cast` to the column type `int64`, by its tag."
     },
     {
       "id": "token/cast-type-string",

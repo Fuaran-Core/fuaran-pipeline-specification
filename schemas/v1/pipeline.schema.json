@@ -53,14 +53,15 @@
         }
       ]
     },
-    "seed": {
+    "int64": {
+      "$comment": "A 64-bit integer as its decimal digits in a string (section 3.1 rule 7): at most 19 digits, no leading zero, no '+', no '-0'. The range is a rule, not a pattern.",
       "type": "string",
       "pattern": "^(0|-?[1-9][0-9]{0,18})$"
     },
     "seedSlot": {
       "oneOf": [
         {
-          "$ref": "#/$defs/seed"
+          "$ref": "#/$defs/int64"
         },
         {
           "$ref": "#/$defs/param"
@@ -114,7 +115,8 @@
         "decimal",
         "timestamp_ms",
         "timestamp_us",
-        "timestamp_ns"
+        "timestamp_ns",
+        "int64"
       ]
     },
     "cell": {
@@ -242,6 +244,21 @@
                   "$ref": "#/$defs/int32"
                 }
               ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "value"
+          ],
+          "properties": {
+            "$type": {
+              "const": "Int64"
+            },
+            "value": {
+              "$ref": "#/$defs/int64"
             }
           }
         }

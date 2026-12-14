@@ -19,8 +19,9 @@
 //      the calendar, an instant's and a decimal's canonical text in a canonical
 //      document, unit text, an admitted family and link, `n` exactly with
 //      `ntile`, `power` exactly with `tweedie`, `theta` only with
-//      `negativeBinomial`, a seed in range, two coordinates per knot, no
-//      repeated member, no id two nodes of a tree carry.
+//      `negativeBinomial`, a seed and a 64-bit integer cell in range, two
+//      coordinates per knot, no repeated member, no id two nodes of a tree
+//      carry.
 //   4. Rejection — does every reject vector actually FAIL, by the means its
 //      `detect` names (the schema, or a rule)? A reject vector that quietly
 //      passes reports a check that is not happening.
@@ -359,13 +360,14 @@ function instantViolation(text) {
 
 const CANONICAL_DECIMAL = /^-?(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$/;
 
-function seedViolation(text) {
+/** Why a 64-bit integer's text (§3.1 rule 7: a seed, an `Int64` cell) is not one, or null. */
+function int64Violation(what, text) {
   if (typeof text !== "string") return null;
   const negative = text.startsWith("-");
   const digits = negative ? text.slice(1) : text;
-  if (!/^(0|[1-9][0-9]*)$/.test(digits) || (negative && digits === "0")) return `seed '${text}' is not its canonical text`;
+  if (!/^(0|[1-9][0-9]*)$/.test(digits) || (negative && digits === "0")) return `${what} '${text}' is not its canonical text`;
   const limit = negative ? "9223372036854775808" : "9223372036854775807";
-  return digits.length < 19 || (digits.length === 19 && digits <= limit) ? null : `seed '${text}' is outside the signed 64-bit range`;
+  return digits.length < 19 || (digits.length === 19 && digits <= limit) ? null : `${what} '${text}' is outside the signed 64-bit range`;
 }
 
 /** Every rule violation in a parsed document. `canonical`: the document must be a canonical one. */
@@ -403,7 +405,11 @@ function ruleViolations(doc, canonical) {
     }
     if (t === "window" && (v.fn === "ntile") !== ("n" in v)) bad.push(`${at}: 'n' is required with, and only with, ntile`);
     if (t === "kmeans" || t === "bootstrap") {
-      const why = seedViolation(v.seed);
+      const why = int64Violation("seed", v.seed);
+      if (why) bad.push(`${at}: ${why}`);
+    }
+    if (t === "Int64") {
+      const why = int64Violation("64-bit integer", v.value);
       if (why) bad.push(`${at}: ${why}`);
     }
     if (t === "interpolate" && Array.isArray(v.knots) && v.knots.some((k) => !Array.isArray(k) || k.length !== 2))
@@ -574,6 +580,8 @@ if (selfTest) {
   expectRed("an inadmissible family and link", reindexed(hashVector.id, inadmissible), withFile(hashVector.file, inadmissible));
   const badDate = '[{"$type":"filter","pred":{"$type":"lit","cell":{"$type":"Date","value":"2026-02-30"}}}]';
   expectRed("a day the calendar does not have", reindexed(hashVector.id, badDate), withFile(hashVector.file, badDate));
+  const pastInt64 = '[{"$type":"filter","pred":{"$type":"lit","cell":{"$type":"Int64","value":"9223372036854775808"}}}]';
+  expectRed("a 64-bit integer cell outside the range", reindexed(hashVector.id, pastInt64), withFile(hashVector.file, pastInt64));
   const readable = '[{"$type":"distinct"}]';
   expectRed("a reject vector that is readable", reindexed(rejectVector.id, readable), withFile(rejectVector.file, readable));
   expectRed("a reject class nobody registered", { ...manifest, vectors: manifest.vectors.map((v) => (v.id === rejectVector.id ? { ...v, reject: "made-up" } : v)) }, files);

@@ -193,3 +193,41 @@ week number is `datePart`'s kind of question, not a truncation. (e) *A bound on 
 stated over the proleptic calendar without one; the single case that leaves §4.1's range, `week` of
 `0000-01-01` or `0000-01-02` (a Saturday and a Sunday), falls in `-0001`, and whether an evaluator
 holds such a date is its own range, as for every date arithmetic.
+
+## 2026-12-14 — D12: a 64-bit integer cell, `Int64`, written as the seed is, and the column type `int64`
+
+**Chosen.** The cell-kind registry gains `Int64` (§4.1, §5.3), and the column types gain the tag `int64`
+(§4.4), a `cast` target and an embedded source's field type. An `Int64` cell's value is a JSON string of
+its decimal digits under §3.1 rule 7, the seed's spelling for the seed's reason: an optional `-`, no
+leading zero, no `+`, zero as `0`, within the signed 64-bit range. It is the column model's own spelling
+of the value, so a literal and a column cell of one value are one text.
+
+A reader reads only that text, as it reads a date (D8) and not as it reads a decimal: a string that is
+not the text or lies outside the range is `invalid-value`, and a JSON number in the string's place is
+`wrong-type`, whatever its value. One value has one spelling, and a number a reader parses as a double
+has already lost the digits past `2⁵³`. `Int` is unchanged, a 32-bit integer token, and `Int 1` and
+`Int64 "1"` are two cells.
+
+**The version.** Additive (§8): a new cell kind and a new column type tag, no moved bytes, no new member
+on any existing kind. Format version 1 and `compute-pipeline-sha256-v1` stand, and every existing vector
+keeps its bytes and its digest.
+
+**The corpus.** Twelve vectors join it, listed in the manifest: the harness's `Int64` cell and the `cast`
+to `int64`, which the certifying implementation emits once its column model carries the type; the two
+extremes and a value past `2⁵³`; a filter comparing a column cast to `int64` with a literal past
+`2⁵³`; and six reject vectors — a JSON number, a leading zero, `-0`, a `+`, a fraction, and a value one
+past the range. They are committed with the text, in the same change-set as the implementation whose
+emission reproduces them byte for byte (D4). No `accept` vector is added: no non-canonical spelling is
+read. The schema's `seed` pattern is renamed `int64` and serves both members, and `validate.mjs`'s range
+rule likewise; there is one 64-bit integer text, not two.
+
+**Declined.** (a) *Widening `Int` to 64 bits.* It would change an existing member's meaning (§8), move
+the version, and make every reader holding `Int` in a 32-bit integer wrong. (b) *A JSON number for
+values a double holds exactly, a string otherwise.* Two spellings of one type, chosen by magnitude: a
+reader would need both, and an emitter would need the rule, for no gain over the string. (c) *Reading
+non-canonical text* (`"007"`, `"+7"`) as a decimal's is read. Unlike `012.50`, a 64-bit integer has no
+legacy spelling to tolerate, and the type is new, so the strict reading costs nothing now. A reading
+added later is additive; a reading taken away later is not.
+
+The embedded columnar encoding §4.5 cites does not yet state an `int64` column. The text names the
+column package as that column's authority until it does; the corpus carries no embedded `int64` vector.
