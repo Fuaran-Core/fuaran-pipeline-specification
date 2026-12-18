@@ -231,3 +231,52 @@ added later is additive; a reading taken away later is not.
 
 The embedded columnar encoding §4.5 cites does not yet state an `int64` column. The text names the
 column package as that column's authority until it does; the corpus carries no embedded `int64` vector.
+
+## 2026-12-18 — D13: two downsampling steps, `lttb` and `envelopeBin`, keep whole input rows in input order, and which rows they keep is stated here
+
+**Chosen.** The step-kind registry gains `lttb` and `envelopeBin` (§5.1, §5.3, the schema's step union),
+each with a 32-bit integer count slot (`threshold`, `buckets`; §4.2), an ordering column `x`, a value
+column `y` and an optional `withheld` naming a `bool` column. Both answer their input's schema and a
+subset of its rows, whole and in input order; neither computes a cell. `withheld` is optional and
+omitted when it names nothing (§3.1 rule 4).
+
+**The meanings are stated (§5.1), as a second exception to §1.** For every other step, what its members
+mean fixes what it answers up to the evaluator's arithmetic. For these two, the rows kept are the
+whole answer and the count alone does not say which rows those are, so the rule is written down:
+points, gaps and withheld rows; that gaps and withheld rows split the series and are kept (the first of
+each run of gaps, every withheld row); that the ordering must not decrease; `lttb`'s share of the
+threshold per run, its bucket bounds in integers and its area; `envelopeBin`'s equal spans of the
+ordering; the earliest-row tie rule for both; and the refusals in the order an evaluator meets them.
+Both steps stay pinned (§6): the geometry is double arithmetic in a fixed order with no transcendental
+function, so every conformant evaluator keeps the same rows.
+
+**Refusals are evaluation errors, with no reject vector.** A count below its least (`threshold` below 3,
+`buckets` below 1), an absent or ill-typed column, a decreasing ordering and a non-finite point are
+refused by an evaluator, not by a reader, exactly as `dateTrunc`'s unit is (D11). The count is a slot,
+and a parameter's value is not in the document, so a reader cannot know it in general; no slot in this
+format carries a value bound (`limit.n`, `kmeans.k` and `bootstrap.replicates` admit any 32-bit
+integer), and the certifying implementation's own `step` vector for each kind carries a count of 1,
+which its reader reads.
+
+**The version.** Additive (§8): two new step kinds, no moved bytes, no new member on an existing kind.
+Format version 1 and `compute-pipeline-sha256-v1` stand, and every existing vector keeps its bytes and
+its digest. The implementation change that evaluates the steps (Phase 852) lands in the certifying
+implementation's 0.55.0.
+
+**The corpus.** Three vectors join it, by regeneration from the certifying implementation in the same
+change-set (§9.5, D4): `step/lttb` and `step/envelope-bin`, the harness's document for each kind with
+every optional member present, and `pipeline/downsample`, an `lttb` with a parameter threshold and a
+`withheld` column followed by an `envelopeBin` with a literal count. The checks in `wire-fixtures/` need
+no change: `validate.mjs` reads the step kinds from the schema and the steps add no rule a schema cannot
+state, and `emit.mjs` restates no registry.
+
+**Declined.** (a) *Members only, the selection left to the evaluator as §1 leaves other semantics.* Two
+evaluators could then keep different rows for one document, both conformant, and a hash would name two
+answers. (b) *A reader refusal of a literal count below its least.* It would differ for a literal and a
+parameter of one value, and no other slot is read that way. (c) *A withheld flag carried by the cells.*
+The cell model has none, and a step that wrote one would compute a cell; a named `bool` column needs
+nothing the format lacks. (d) *Dropping gap rows, or reading a null as zero.* The first hides where a
+series breaks, the second invents a value. (e) *Sorting by `x` first.* It hides an upstream defect and
+would choose the order of ties for the caller. (f) *`envelopeBin` over equal counts of rows.* A chart's
+columns are equal spans of the ordering, and equal counts distort an irregularly sampled series; it is
+additive as another step if something needs it.

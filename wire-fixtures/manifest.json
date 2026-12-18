@@ -52,6 +52,15 @@
       "description": "A declared pipeline (`define-invoke`): see the specification's worked examples."
     },
     {
+      "id": "pipeline/downsample",
+      "family": "pipeline",
+      "kind": "hash",
+      "file": "pipeline/downsample.json",
+      "sha256": "253ad1178d9fa39eabe199507c0fcff94aca9a399a5f5c93b0b33de411a8803d",
+      "digest": "sha256:253ad1178d9fa39eabe199507c0fcff94aca9a399a5f5c93b0b33de411a8803d",
+      "description": "A declared pipeline (`downsample`): see the specification's worked examples."
+    },
+    {
       "id": "pipeline/embedded-source",
       "family": "pipeline",
       "kind": "hash",
@@ -287,6 +296,16 @@
       "description": "The wire-surface harness's document for Transform.Distinct: the shortest pipeline reaching that case, every optional member present."
     },
     {
+      "id": "step/envelope-bin",
+      "family": "step",
+      "kind": "hash",
+      "file": "step/envelope-bin.json",
+      "sha256": "bef8998a7cbf45b3d37964335554d8372dc868384f70cfbc139c27ef12081b25",
+      "digest": "sha256:bef8998a7cbf45b3d37964335554d8372dc868384f70cfbc139c27ef12081b25",
+      "case": "Transform.EnvelopeBin",
+      "description": "The wire-surface harness's document for Transform.EnvelopeBin: the shortest pipeline reaching that case, every optional member present."
+    },
+    {
       "id": "step/except",
       "family": "step",
       "kind": "hash",
@@ -365,6 +384,16 @@
       "digest": "sha256:a89acbf83d4e08390b27debe21648d33ad2001dcdda9f90a2c52d98479584630",
       "case": "Transform.Limit",
       "description": "The wire-surface harness's document for Transform.Limit: the shortest pipeline reaching that case, every optional member present."
+    },
+    {
+      "id": "step/lttb",
+      "family": "step",
+      "kind": "hash",
+      "file": "step/lttb.json",
+      "sha256": "60b8680a4ce345256ec6c7d7e3f798483d441696616a6a447196ef51741125db",
+      "digest": "sha256:60b8680a4ce345256ec6c7d7e3f798483d441696616a6a447196ef51741125db",
+      "case": "Transform.Lttb",
+      "description": "The wire-surface harness's document for Transform.Lttb: the shortest pipeline reaching that case, every optional member present."
     },
     {
       "id": "step/pivot",

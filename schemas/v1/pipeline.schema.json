@@ -1663,6 +1663,58 @@
               ]
             }
           }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "threshold",
+            "x",
+            "y"
+          ],
+          "properties": {
+            "$type": {
+              "const": "lttb"
+            },
+            "threshold": {
+              "$ref": "#/$defs/int32Slot"
+            },
+            "withheld": {
+              "type": "string"
+            },
+            "x": {
+              "type": "string"
+            },
+            "y": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "$type",
+            "buckets",
+            "x",
+            "y"
+          ],
+          "properties": {
+            "$type": {
+              "const": "envelopeBin"
+            },
+            "buckets": {
+              "$ref": "#/$defs/int32Slot"
+            },
+            "withheld": {
+              "type": "string"
+            },
+            "x": {
+              "type": "string"
+            },
+            "y": {
+              "type": "string"
+            }
+          }
         }
       ]
     }

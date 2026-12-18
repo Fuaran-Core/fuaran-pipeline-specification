@@ -37,9 +37,11 @@ This document states:
 It does **not** state what a step computes beyond what its members mean. Evaluation semantics —
 null handling, coercion, ordering, the pinned arithmetic — are a property of an evaluator and are
 certified by an evaluator's own law corpus, not by this document. Two documents with the same bytes
-are the same pipeline; whether two evaluators answer it the same way is a separate claim. The one
-exception is the **calendar meanings** of §5.2 — which day an instant falls on, and what `dateTrunc`
-answers — stated because without them a date-valued result has no single reading.
+are the same pipeline; whether two evaluators answer it the same way is a separate claim. There are two
+exceptions. The **calendar meanings** of §5.2 — which day an instant falls on, and what `dateTrunc`
+answers — are stated because without them a date-valued result has no single reading. The
+**downsampling meanings** of §5.1 — which rows `lttb` and `envelopeBin` keep — are stated because those
+rows are the whole of what either step answers, and without the rule its count has no single reading.
 
 **Not specified in this version.** Three step and expression kinds are planned and are absent here:
 a **sequence** of pipelines run as one step, a reference to a **host** function registered outside
@@ -196,7 +198,7 @@ would be if it were not a slot.
 
 | Slot type | Literal | Members that are slots |
 |---|---|---|
-| 32-bit integer | §3.1 rule 6 | `limit.n`, `limit.offset`, `rounding.scale`, `fit.control.maxIter`, `kmeans.k`, `bootstrap.replicates` |
+| 32-bit integer | §3.1 rule 6 | `limit.n`, `limit.offset`, `rounding.scale`, `fit.control.maxIter`, `kmeans.k`, `bootstrap.replicates`, `lttb.threshold`, `envelopeBin.buckets` |
 | real | §3.1 rule 8 | `fit.control.tol`, `fit.ridge`, `predict.interval.level` |
 | string | a string | the `column` of a `sort` key |
 | 64-bit integer | §3.1 rule 7 | `kmeans.seed`, `bootstrap.seed` |
@@ -280,6 +282,8 @@ canonical order.
 | `predict` | `fit`: object of the fit members; `interval`: object, *optional*; `model`: object; `scale`: `link` \| `response` | Score rows against a fitted model. `model` is `{"from":"training"\|"coefficients","source":<source>}`; `interval` is `{"kind":"confidence"\|"prediction","level":slot<real>}`. |
 | `kmeans` | `features`: array of named expr; `groupBy`: names; `k`: slot<int32>; `maxIterations`: integer; `output`: `assignments` \| `centres` \| `summary`; `restarts`: integer; `seed`: slot<int64>; `silhouette`: boolean; `standardise`: boolean | Cluster rows by k-means, per group, seeded. A **named expr** is `{"expr":<expr>,"name":<string>}`. |
 | `bootstrap` | `aggregates`: array of agg; `cluster`: string, *optional*; `groupBy`: names; `level`: real, *optional*; `output`: `replicates` \| `summary`; `replicates`: slot<int32>; `seed`: slot<int64> | Resample rows with replacement, per group and replicate, seeded; `cluster` resamples whole clusters. |
+| `lttb` | `threshold`: slot<int32>; `withheld`: string, *optional*; `x`: string; `y`: string | Downsample the series `y` over the ordering column `x` to about `threshold` rows, by largest-triangle-three-buckets. `withheld` names a bool column whose `true` rows are always kept. Whole rows, in input order: see the downsampling meanings below. |
+| `envelopeBin` | `buckets`: slot<int32>; `withheld`: string, *optional*; `x`: string; `y`: string | Downsample the series `y` by cutting the range of `x` into `buckets` equal spans and keeping, from each, its first row, its least and greatest `y` and its last row. `withheld` as for `lttb`. Whole rows, in input order: see the downsampling meanings below. |
 
 **The fit members**, which a `fit` step carries beside its `$type` and a `predict` step carries in its
 `fit` object without one:
@@ -300,6 +304,48 @@ canonical order.
 | `stdErrors` | `hc0` \| `hc1` \| `hc2` \| `hc3`, *optional* | A sandwich variant. Omitted means classical standard errors; a reader MUST read `classical` as the same. |
 | `theta` | real, *optional* | Read, and written, only with the `negativeBinomial` family: a fixed θ. Omitted, θ is estimated. |
 | `weights` | string, *optional* | |
+
+**Downsampling meanings.** Which rows `lttb` and `envelopeBin` keep is the whole of what each means, so
+it is stated here, normatively, as the second exception §1 names.
+
+- **Whole rows, in input order.** Each step answers its input's schema and a subset of its input's rows,
+  every row whole and in the order the input held it. Neither computes, alters or reorders a cell; neither
+  sorts.
+- **The columns.** `x` is the ordering: an `int`, `int64`, `float` or `decimal` column, a `date` (read as
+  its day count from `1970-01-01`) or an instant of any resolution (read as `s + n / 10⁹`, its whole
+  seconds since `1970-01-01T00:00:00Z` and its nanoseconds). `y` is the value: an `int`, `int64`, `float`
+  or `decimal` column. Both are read as doubles, the nearest double where a value has no exact one, for
+  the comparisons below only; no kept row carries the double. `withheld`, when written, is a `bool`
+  column.
+- **Points, gaps and withheld rows.** A row whose `withheld` cell is `true` is **withheld** (a null or
+  `false` cell is not). Any other row whose `x` or `y` is null is a **gap**. Every other row is a
+  **point**. Every withheld row is kept. Of each run of consecutive gap rows, the first is kept. Gap and
+  withheld rows split the points into **runs**, maximal sequences of consecutive points, and each run is
+  reduced alone: no reduction spans a gap or a withheld row.
+- **The ordering.** The non-null `x` values, of every row, MUST NOT decrease down the rows, compared
+  exactly as values (an instant chronologically); repeated values are allowed and keep their order. A
+  point whose `x` or `y` reads as a non-finite double is refused.
+- **`lttb`.** `threshold` MUST be at least 3. Of `P` points in all, a run of `L` points has the share
+  `S = max(3, ⌈threshold · L / P⌉)`, computed in 64-bit integers. A run of at most `S` points is kept
+  whole. Otherwise its first and last points are kept, and its `L − 2` inner points are cut into
+  `B = S − 2` buckets, bucket `j` (from 0) beginning `1 + ⌊j · (L − 2) / B⌋` points into the run. In
+  order, each bucket keeps the point with the largest triangle area `|(aₓ − cₓ)(y − a_y) − (aₓ − x)(c_y −
+  a_y)|`, where `a` is the point kept before it and `c` the mean of the next bucket's points (summed in
+  row order, then divided), or the run's last point for the last bucket. **Ties:** the earliest point
+  wins; a later one wins only with a strictly larger area, and an area that is not a number never wins
+  (a bucket with no numeric area keeps its first point).
+- **`envelopeBin`.** `buckets` MUST be at least 1. With `f` and `l` the `x` of the first and the last
+  point of the whole series, a point's span is `⌊(x/2 − f/2) / (l/2 − f/2) · buckets⌋`, clamped to
+  `0 … buckets − 1` (halved so no difference leaves the double range); where `l = f` every point is in
+  span 0. Each maximal sequence of consecutive points of one run in one span keeps its first point, its
+  least `y`, its greatest `y` and its last point, a point kept once however many of these it is.
+  **Ties:** the earliest point, by strict comparison of `y`.
+- **Refusals.** These are **evaluation errors**: the document is read, and an evaluator refuses to
+  compute it (§10 names no class for them, and the corpus carries no reject vector for them, since a
+  slot may be a parameter the document does not bind). In this order: the count's slot does not resolve
+  to an integer; the count is below its least (`threshold` below 3, `buckets` below 1); a column `x`,
+  `y` or `withheld` names is absent (in that order); a column's type is not one stated above; then,
+  row by row, an ordering that decreases, or a point whose `x` or `y` is not finite.
 
 ### 5.2 Expressions
 
@@ -352,7 +398,7 @@ Each token below is a string. A reader MUST refuse a token outside its registry 
 
 | Registry | Tokens |
 |---|---|
-| step kind (§5.1) | `filter` `project` `derive` `groupBy` `join` `window` `pivot` `unpivot` `sort` `distinct` `limit` `union` `intersect` `except` `define` `fit` `predict` `kmeans` `bootstrap` |
+| step kind (§5.1) | `filter` `project` `derive` `groupBy` `join` `window` `pivot` `unpivot` `sort` `distinct` `limit` `union` `intersect` `except` `define` `fit` `predict` `kmeans` `bootstrap` `lttb` `envelopeBin` |
 | expression kind (§5.2) | `col` `lit` `param` `binary` `not` `coalesce` `case` `cast` `apply` `in` `isNull` `now` `quotient` `rounded` `convert` `arg` `invoke` `interpolate` |
 | cell kind (§4.1) | `Null` `Int` `Float` `Bool` `Str` `Date` `Timestamp` `Decimal` `Int64` |
 | aggregate | `sum` `mean` `min` `max` `count` `median` `stddev` `first` `last` `countDistinct` `weightedSum` `weightedMean` `weightedVariance` `effectiveN` |
@@ -477,7 +523,9 @@ sha256:fd06acbf7e635964c1fe6f3f74185dd1f8f2dedf97d43e075739ee5326cc0a8d
 The corpus's `pipeline/float-layout` vector carries one real at each boundary of §3.1 rule 8
 (`0.0001`, `1E-05`, `10000000000000000`, `1E+17`, the subnormal `5E-324`, the largest finite double),
 and `pipeline/kmeans-bootstrap` a seed past `2⁵³` and a negative seed as strings;
-`pipeline/int64-key-compare` compares a column cast to `int64` with an `Int64` literal past `2⁵³`.
+`pipeline/int64-key-compare` compares a column cast to `int64` with an `Int64` literal past `2⁵³`;
+`pipeline/downsample` runs `lttb` with its threshold a parameter and a `withheld` column, then
+`envelopeBin` with a literal bucket count and none.
 
 ## 8. Versioning
 
